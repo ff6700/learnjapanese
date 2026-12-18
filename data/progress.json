@@ -1,0 +1,29 @@
+{
+    "version": 1,
+    "status": {},
+    "fav": {
+        "897": true
+    },
+    "prefs": {
+        "mode": "list",
+        "query": "ひとつ",
+        "group": 13,
+        "level": "全部",
+        "pos": "全部",
+        "status": "全部",
+        "freqFrom": "",
+        "freqTo": "",
+        "page": 0,
+        "hideFurigana": false,
+        "maskMeaning": false,
+        "showDetail": true,
+        "loopPlaylist": true,
+        "autoNextGroup": true,
+        "shuffle": false,
+        "autoplay": true,
+        "showFrontSentence": false,
+        "rate": 1,
+        "playlistMode": "ws",
+        "theme": "light"
+    }
+}

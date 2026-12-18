@@ -1,0 +1,2110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>日语词句学习</title>
+  <style>
+    :root {
+      --bg: #f6f3ec;
+      --card: #fffdf8;
+      --ink: #262521;
+      --muted: #6e6a61;
+      --line: #ddd7ca;
+      --accent: #b7442e;
+      --accent-soft: #f6ddd5;
+      --ok: #2f7d4a;
+      --review: #a56b12;
+      --fav: #9b2c2c;
+      --mask: #e7e0d4;
+      --shadow: 0 8px 28px rgba(66, 53, 35, .08);
+      --sticky: 76px;
+    }
+    body.dark .sticky { background: rgba(27, 24, 20, .94); }
+    body.dark {
+      --bg: #1b1814;
+      --card: #26221c;
+      --ink: #f4efe6;
+      --muted: #b7b0a4;
+      --line: #3d362e;
+      --accent: #e07a64;
+      --accent-soft: #3c2b27;
+      --mask: #3a342c;
+      --shadow: 0 10px 28px rgba(0, 0, 0, .28);
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { scroll-behavior: smooth; overflow-anchor: none; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 0%, var(--accent-soft) 0, transparent 26rem),
+        var(--bg);
+      font-family: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", "Yu Gothic UI", sans-serif;
+      line-height: 1.65;
+    }
+    button, select, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    header {
+      position: relative;
+      padding: 36px 20px 8px;
+    }
+    .hero {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px 16px;
+      align-items: end;
+    }
+    .eyebrow { margin: 0; color: var(--accent); font-weight: 700; letter-spacing: .08em; }
+    h1 { margin: 0; font-size: clamp(1.8rem, 4vw, 2.6rem); letter-spacing: -.03em; }
+    .lead { grid-column: 1; margin: 0; color: var(--muted); }
+    .stats {
+      max-width: 1100px;
+      margin: 18px auto 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .stat {
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--card);
+      box-shadow: var(--shadow);
+    }
+    .stat b { display: block; font-size: 1.35rem; }
+    .stat span { color: var(--muted); font-size: .88rem; }
+    .bar { height: 6px; margin-top: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+    .bar i { display: block; height: 100%; background: var(--ok); }
+    .sticky {
+      position: sticky;
+      top: 0;
+      z-index: 6;
+      margin-top: 14px;
+      padding: 10px 16px;
+      border-block: 1px solid var(--line);
+      background: rgba(246, 243, 236, .94);
+      backdrop-filter: blur(14px);
+    }
+    .toolbar, .groups, .subbar {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .subbar { margin-top: 8px; }
+    input[type="search"], select, .toolbar button, .subbar button, .pager button, .actions button, .card-tools button {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--card);
+      padding: 8px 12px;
+    }
+    input[type="search"] { min-width: min(100%, 240px); flex: 1 1 220px; }
+    button.on, .groups button.on { background: var(--accent); color: white; border-color: var(--accent); }
+    button.primary { background: var(--accent); color: white; border-color: transparent; }
+    button[data-act="known"].on { background: var(--ok); border-color: var(--ok); color: white; }
+    button[data-act="review"].on { background: var(--review); border-color: var(--review); color: white; }
+    button[data-act="fav"].on { background: var(--fav); border-color: var(--fav); color: white; }
+    .modes { display: inline-flex; gap: 8px; }
+    .groups { padding: 8px 16px 0; }
+    body.is-searching #groupSelect,
+    body.is-searching #posSelect,
+    body.is-searching #statusSelect,
+    body.is-searching #groupChips { display: none !important; }
+    .groups button { padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); }
+    #nowPlaying { color: var(--muted); min-height: 1.2em; }
+    main { max-width: 1100px; margin: 0 auto; padding: 8px 16px 72px; }
+    .hint, .empty, .keys { color: var(--muted); }
+    .pager { display: flex; gap: 8px; align-items: center; justify-content: center; margin: 14px 0; }
+    .pager input[type="number"] {
+      width: 7.2rem;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--card);
+      padding: 8px 12px;
+    }
+    .card, .sheet {
+      display: grid;
+      grid-template-columns: minmax(190px, 250px) minmax(0, 1fr) 132px;
+      gap: 16px 18px;
+      margin: 12px 0;
+      padding: 16px 18px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--card);
+      box-shadow: var(--shadow);
+      scroll-margin-top: calc(var(--sticky) + 12px);
+    }
+    .card.status-known { box-shadow: inset 4px 0 0 var(--ok); }
+    .card.status-review { box-shadow: inset 4px 0 0 var(--review); }
+    .card.is-current { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; color: var(--muted); font-size: .85rem; }
+    .pos, .idx {
+      border-radius: 999px;
+      padding: 1px 8px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .word, .sentence, .kana, .pitch {
+      font-family: "Yu Gothic UI", "Yu Gothic", "Hiragino Sans", "Meiryo", "Microsoft YaHei", sans-serif;
+    }
+    .word { margin: 4px 0; font-size: 2rem; font-weight: 700; line-height: 1.45; }
+    .kana { margin: 0; color: var(--muted); font-size: 1.05rem; }
+    .pitch { margin-top: 4px; overflow-x: auto; line-height: 2; font-size: 1.08rem; }
+    .sentence { font-size: 1.18rem; line-height: 2.15; }
+    .sentence b { color: var(--accent); font-weight: 800; }
+    .level, .kind-tag {
+      border-radius: 999px;
+      padding: 1px 8px;
+      background: var(--line);
+      color: var(--ink);
+      font-weight: 700;
+    }
+    .extra { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line); }
+    .extra .sentence { font-size: 1.05rem; line-height: 1.9; }
+    .mini {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--card);
+      padding: 1px 8px;
+      font-size: .85rem;
+    }
+    .line-tools { display: none; }
+    rt { font-size: .48em; font-weight: 600; color: var(--muted); user-select: none; }
+    body.hide-furigana rt { opacity: 0; }
+    body.hide-furigana ruby:hover rt,
+    body.hide-furigana ruby.peek rt { opacity: 1; }
+    body.hide-furigana .kana,
+    body.hide-furigana .pitch { display: none; }
+    .meaning, .spoiler { margin: 8px 0 0; }
+    body.mask-meaning .spoiler:not(.open) {
+      position: relative;
+      display: block;
+      min-height: 1.7em;
+      border-radius: 8px;
+      background: var(--mask);
+      color: transparent;
+      user-select: none;
+      cursor: pointer;
+    }
+    body.mask-meaning .spoiler:not(.open)::before {
+      content: "点击显示";
+      position: absolute;
+      left: 8px;
+      top: 1px;
+      color: var(--muted);
+    }
+    .rich { color: var(--muted); font-size: .95rem; }
+    details { margin-top: 8px; }
+    summary { cursor: pointer; color: var(--accent); }
+    .side { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+    .thumb-btn { padding: 0; border: 0; background: transparent; }
+    .thumb-btn img, .sheet img.illu {
+      width: 120px;
+      height: 90px;
+      object-fit: contain;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: white;
+    }
+    .actions { display: flex; flex-direction: column; gap: 6px; }
+    .card-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 12px; }
+    .sheet {
+      display: block;
+      min-height: 440px;
+      padding: 28px 22px;
+    }
+    .sheet .word { text-align: center; font-size: clamp(2.2rem, 6vw, 3.8rem); }
+    .sheet .kana, .sheet .meta, .sheet .pitch { text-align: center; }
+    .sheet .pitch { display: block; }
+    .sheet .actions { flex-direction: row; flex-wrap: wrap; justify-content: center; margin-top: 18px; }
+    .sheet .actions button { width: auto; }
+    .sheet .front-sentence { margin: 18px auto 0; max-width: 40rem; text-align: center; }
+    .keys { text-align: center; }
+    kbd {
+      padding: 0 6px;
+      border: 1px solid var(--line);
+      border-bottom-width: 2px;
+      border-radius: 6px;
+      background: var(--card);
+    }
+    #lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: rgba(20, 16, 12, .72);
+    }
+    #lightbox img { max-width: min(92vw, 860px); max-height: 86vh; border-radius: 16px; background: white; }
+    #lightboxClose { position: absolute; top: 16px; right: 16px; }
+    #toast {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      z-index: 30;
+      transform: translateX(-50%);
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: var(--ink);
+      color: var(--bg);
+    }
+    footer { max-width: 1100px; margin: 0 auto; padding: 0 16px 28px; color: var(--muted); font-size: .92rem; }
+    .more-toggle {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--card);
+      padding: 8px 12px;
+      flex: 0 0 auto;
+    }
+    .more-toggle[aria-expanded="true"] {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+    .more-toggle { display: none; }
+    .essentials { display: contents; }
+    @media (max-width: 820px) {
+      .hero, .stats { grid-template-columns: 1fr 1fr; }
+      .lead { grid-column: 1 / -1; }
+      .card { grid-template-columns: 1fr; }
+      .actions { flex-direction: row; flex-wrap: wrap; }
+      .actions button { width: auto; flex: 1 1 30%; }
+      .side { flex-direction: row; align-items: flex-start; }
+      header { padding-top: 20px; padding-bottom: 0; }
+      .hero { gap: 4px 12px; }
+      .lead, .stats, .groups, footer, .more-only { display: none !important; }
+      body.opts-open .lead { display: block !important; }
+      body.opts-open .stats { display: grid !important; }
+      body.opts-open .groups { display: flex !important; }
+      body.opts-open footer { display: block !important; }
+      body.opts-open select.more-only { display: inline-block !important; }
+      body.opts-open .subbar.more-only { display: flex !important; margin-top: 8px; }
+      .more-toggle { display: inline-flex; align-items: center; }
+      .essentials {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        width: 100%;
+      }
+      .sticky { padding-block: 8px; }
+      .keys { display: none; }
+      #nowPlaying {
+        flex: 1 1 100%;
+        font-size: .85rem;
+        min-height: 0;
+        line-height: 1.3;
+      }
+    }
+    @media (min-width: 821px) {
+      .word-line, .sentence-line { display: flex; gap: 8px; }
+      .word-line { align-items: center; }
+      .sentence-line { align-items: flex-start; }
+      .word-line .word, .sentence-line .sentence { flex: 0 1 auto; min-width: 0; }
+      .line-tools {
+        display: inline-flex;
+        gap: 4px;
+        flex: none;
+        align-items: center;
+      }
+      .sentence-line .line-tools { margin-top: .4em; }
+      .actions [data-act="play-word"],
+      .actions [data-act="play-sentence"],
+      .actions [data-act="loop-one"] { display: none; }
+      .sheet .word-line, .sheet .sentence-line { justify-content: center; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="hero">
+      <p class="eyebrow">KAISHI 1.5K + JLPT</p>
+      <button type="button" id="themeBtn" data-act="theme">深色</button>
+      <h1>日语词句学习</h1>
+      <p class="lead">前 1500 个核心词保持原来的顺序和例句。后面的词来自 eggrolls，按 JPDB 词频从高到低排列。列表和闪卡会显示额外例句、关联词和反义词；导出的自测页只用一条例句。</p>
+    </div>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <div class="sticky">
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="搜索单词、假名、释义或例句" autocomplete="off" spellcheck="false" aria-label="搜索">
+      <div class="essentials">
+        <span class="modes">
+          <button type="button" data-act="mode" data-mode="list" class="on">列表</button>
+          <button type="button" data-act="mode" data-mode="card">闪卡</button>
+        </span>
+        <button type="button" id="playAllBtn" class="primary" data-act="play-all">连播</button>
+        <button type="button" id="stopPlayBtn" data-act="stop-playlist" disabled>停止</button>
+        <button type="button" id="moreBtn" class="more-toggle" data-act="toggle-opts" aria-expanded="false" aria-controls="morePanel">选项</button>
+        <span id="nowPlaying" aria-live="polite"></span>
+      </div>
+      <select id="groupSelect" class="more-only" aria-label="分组"></select>
+      <select id="posSelect" class="more-only" aria-label="词性"></select>
+      <select id="statusSelect" class="more-only" aria-label="学习状态">
+        <option value="全部">全部状态</option>
+        <option value="未标记">未标记</option>
+        <option value="待复习">待复习</option>
+        <option value="已掌握">已掌握</option>
+        <option value="收藏">收藏</option>
+      </select>
+    </div>
+    <div class="subbar more-only" id="morePanel">
+      <button type="button" id="furiganaBtn" data-act="furigana" aria-pressed="true" title="关闭后隐藏假名和音调，悬停或点击汉字可偷看">注音</button>
+      <button type="button" id="maskBtn" data-act="mask" aria-pressed="false">遮译文</button>
+      <button type="button" id="detailBtn" data-act="detail" class="on" aria-pressed="true">详解配图</button>
+      <select id="rateSelect" aria-label="语速">
+        <option value="0.75">0.75×</option>
+        <option value="1" selected>1.0×</option>
+        <option value="1.25">1.25×</option>
+      </select>
+      <select id="playlistMode" aria-label="连播方式">
+        <option value="ws">单词 → 例句</option>
+        <option value="wws">单词 ×2 → 例句</option>
+      </select>
+      <button type="button" id="loopBtn" data-act="loop" aria-pressed="false" title="当前列表播完后从头再播">循环</button>
+      <button type="button" id="nextGroupBtn" data-act="next-group" aria-pressed="false" title="这一组播完后自动播放下一组。搜索或全部分组时不切组。">下一组</button>
+      <button type="button" data-act="export-page" title="在新标签打开当前这一页的单词、例句、语法自测">导出本页</button>
+      <button type="button" data-act="export-all" title="在新标签打开当前筛选结果的全部自测。要整库请先选全部分组和全部状态">导出全部</button>
+    </div>
+  </div>
+  <div class="groups" id="groupChips"></div>
+
+  <main>
+    <div id="listView"></div>
+    <div id="cardView" hidden>
+      <div class="card-tools">
+        <button type="button" id="prevCard" data-act="card-prev">上一张</button>
+        <button type="button" id="flipCardBtn" data-act="flip">翻面</button>
+        <button type="button" id="nextCard" data-act="card-next">下一张</button>
+        <span id="cardPos"></span>
+        <button type="button" id="shuffleBtn" data-act="shuffle" aria-pressed="false">随机</button>
+        <button type="button" id="autoplayBtn" data-act="autoplay" class="on" aria-pressed="true">翻面朗读</button>
+        <button type="button" id="frontSentenceBtn" data-act="front-sentence" aria-pressed="false">正面例句</button>
+      </div>
+      <div id="flashcard"></div>
+      <p class="keys"><kbd>空格</kbd> 翻面 · <kbd>1</kbd> 待复习 · <kbd>2</kbd> 已掌握 · <kbd>F</kbd> 收藏 · <kbd>W</kbd> 单词 · <kbd>S</kbd> 例句 · <kbd>←</kbd><kbd>→</kbd> 切换 · <kbd>/</kbd> 搜索</p>
+    </div>
+  </main>
+  <footer>
+    单词和例句优先播放牌组里的真人原声；个别没有单词录音时，改用浏览器的日语语音。音调上的横线表示高音，折下去的地方是下降。掌握、收藏和界面设置保存在服务器上的同一个文件里。
+    <span style="display:block;margin-top:8px">
+      <button type="button" data-act="clear">清除进度</button>
+    </span>
+  </footer>
+
+  <div id="lightbox" hidden>
+    <button type="button" id="lightboxClose" data-act="close-light">关闭</button>
+    <img id="lightboxImg" alt="">
+  </div>
+  <div id="toast" hidden></div>
+
+  <script src="./kaishi_data.js"></script>
+  <script>
+    const STORE_KEY = "kaishi1500.v1";
+    const PAGE_SIZE = 50;
+    const POS_ORDER = ["名词", "代词", "动词", "形容词", "形容动词", "副词", "连体词", "感叹词", "连接词", "接续词", "助词", "助动词", "前缀", "接尾词", "其他"];
+
+    if (!window.KAISHI_DATA || !Array.isArray(window.KAISHI_DATA.items) || !window.KAISHI_DATA.items.length) {
+      document.body.innerHTML = "<p class='empty' style='padding:24px'>没有加载到词库。请确认 kaishi_data.js 与本页在同一目录后重新打开。</p>";
+      throw new Error("missing data");
+    }
+
+    const items = window.KAISHI_DATA.items;
+    const byId = new Map(items.map((item) => [item.id, item]));
+    const CORE_COUNT = Number(window.KAISHI_DATA.coreCount) || 1500;
+    const GROUP_MAX = items.reduce((max, item) => Math.max(max, item.group || 0), 1);
+    const PAGE_MAX = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+    const LEVELS = ["全部", "核心", "N5", "N4", "N3", "N2", "N1"];
+
+    function kataToHira(value) {
+      return String(value || "").replace(/[\u30a1-\u30f6]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+    }
+    function plain(html) {
+      return String(html || "")
+        .replace(/<br\s*\/?>/gi, " ")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/&nbsp;/gi, " ")
+        .replace(/&amp;/g, "&")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+    function esc(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[ch]));
+    }
+    items.forEach((item) => {
+      const extras = (item.extra || []).map((ex) => [ex.text, plain(ex.ruby), ex.meaning].join("\n")).join("\n");
+      item.search = kataToHira([
+        item.word, item.reading, item.meaning, item.sentence, item.sentenceKana,
+        plain(item.sentenceMeaning), item.pos, item.posMain, plain(item.note),
+        plain(item.grammar), plain(item.pitchNote), item.level || "", extras
+      ].join("\n").toLowerCase());
+    });
+
+    const $ = (id) => document.getElementById(id);
+    const search = $("search");
+    const groupSelect = $("groupSelect");
+    const posSelect = $("posSelect");
+    const statusSelect = $("statusSelect");
+    const rateSelect = $("rateSelect");
+    const playlistModeSelect = $("playlistMode");
+    const listView = $("listView");
+    const cardView = $("cardView");
+    const flashcard = $("flashcard");
+    const lightbox = $("lightbox");
+    const lightboxImg = $("lightboxImg");
+    const player = new Audio();
+    player.preload = "none";
+
+    const state = {
+      mode: "list",
+      query: "",
+      group: 1,
+      level: "全部",
+      pos: "全部",
+      status: "全部",
+      freqFrom: "",
+      freqTo: "",
+      page: 0,
+      hideFurigana: false,
+      maskMeaning: false,
+      showDetail: true,
+      rate: 1,
+      playlistMode: "ws",
+      loopPlaylist: false,
+      autoNextGroup: false,
+      theme: "light",
+      shuffle: false,
+      autoplay: true,
+      showFrontSentence: false,
+      cardIndex: 0,
+      flipped: false,
+      cardOrder: []
+    };
+    let filtered = items.slice(0, PAGE_SIZE);
+    let orderDirty = true;
+    let playToken = 0;
+    let composing = false;
+    const playlist = { active: false, paused: false, clips: [], i: 0 };
+    let sentenceLoop = null;
+    const progress = { status: {}, fav: {} };
+    let saveTimer = 0;
+    let saveWarned = false;
+    let storeReady = false;
+    let pendingSave = false;
+
+    function applyStore(raw) {
+      if (!raw || typeof raw !== "object") return;
+      progress.status = {};
+      progress.fav = {};
+      if (raw.status && typeof raw.status === "object") {
+        for (const [key, value] of Object.entries(raw.status)) {
+          if ((value === "known" || value === "review") && byId.has(Number(key))) {
+            progress.status[String(Number(key))] = value;
+          }
+        }
+      }
+      if (raw.fav && typeof raw.fav === "object") {
+        for (const [key, value] of Object.entries(raw.fav)) {
+          if (value && byId.has(Number(key))) progress.fav[String(Number(key))] = true;
+        }
+      }
+      applyPrefs(raw.prefs);
+    }
+    function localRecord() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+        if (!raw || typeof raw !== "object") return null;
+        const hasStatus = raw.status && typeof raw.status === "object" && Object.keys(raw.status).length > 0;
+        const hasFav = raw.fav && typeof raw.fav === "object" && Object.keys(raw.fav).length > 0;
+        const hasPrefs = raw.prefs && typeof raw.prefs === "object" && Object.keys(raw.prefs).length > 0;
+        return hasStatus || hasFav || hasPrefs ? raw : null;
+      } catch (err) {
+        return null;
+      }
+    }
+    function dropLocalRecord() {
+      try { localStorage.removeItem(STORE_KEY); } catch (err) {}
+    }
+    async function loadStore() {
+      let remote = null;
+      let failed = false;
+      try {
+        const res = await fetch("./progress.php", { cache: "no-store", signal: AbortSignal.timeout(8000) });
+        if (!res.ok) throw new Error("load");
+        remote = await res.json();
+      } catch (err) {
+        failed = true;
+        toast("读不到服务器上的进度");
+      }
+      const local = localRecord();
+      if (failed) {
+        if (local) applyStore(local);
+        return;
+      }
+      if (remote && remote.missing && local) {
+        applyStore(local);
+        pendingSave = true;
+        const ok = await saveNow();
+        if (ok) dropLocalRecord();
+        return;
+      }
+      if (remote && !remote.missing) applyStore(remote);
+      dropLocalRecord();
+    }
+    function applyPrefs(prefs) {
+      if (!prefs || typeof prefs !== "object") return;
+      if (prefs.mode === "list" || prefs.mode === "card") state.mode = prefs.mode;
+      if (typeof prefs.query === "string") state.query = prefs.query.slice(0, 100);
+      const group = Number(prefs.group);
+      if (Number.isInteger(group) && group >= 0 && group <= GROUP_MAX) state.group = group;
+      if (LEVELS.includes(prefs.level)) state.level = prefs.level;
+      if (typeof prefs.pos === "string") state.pos = prefs.pos;
+      if (["全部", "未标记", "待复习", "已掌握", "收藏"].includes(prefs.status)) state.status = prefs.status;
+      if (typeof prefs.freqFrom === "string" && /^\d{0,7}$/.test(prefs.freqFrom)) state.freqFrom = prefs.freqFrom;
+      if (typeof prefs.freqTo === "string" && /^\d{0,7}$/.test(prefs.freqTo)) state.freqTo = prefs.freqTo;
+      const page = Number(prefs.page);
+      if (Number.isInteger(page) && page >= 0 && page < PAGE_MAX) state.page = page;
+      if (typeof prefs.hideFurigana === "boolean") state.hideFurigana = prefs.hideFurigana;
+      if (typeof prefs.maskMeaning === "boolean") state.maskMeaning = prefs.maskMeaning;
+      if (typeof prefs.showDetail === "boolean") state.showDetail = prefs.showDetail;
+      if (prefs.rate === 0.75 || prefs.rate === 1 || prefs.rate === 1.25) state.rate = prefs.rate;
+      if (prefs.playlistMode === "ws" || prefs.playlistMode === "wws") state.playlistMode = prefs.playlistMode;
+      if (typeof prefs.loopPlaylist === "boolean") state.loopPlaylist = prefs.loopPlaylist;
+      if (typeof prefs.autoNextGroup === "boolean") state.autoNextGroup = prefs.autoNextGroup;
+      if (prefs.theme === "light" || prefs.theme === "dark") state.theme = prefs.theme;
+      if (typeof prefs.shuffle === "boolean") state.shuffle = prefs.shuffle;
+      if (typeof prefs.autoplay === "boolean") state.autoplay = prefs.autoplay;
+      if (typeof prefs.showFrontSentence === "boolean") state.showFrontSentence = prefs.showFrontSentence;
+    }
+    function currentPrefs() {
+      return {
+        mode: state.mode, query: state.query, group: state.group, level: state.level, pos: state.pos,
+        status: state.status, freqFrom: state.freqFrom, freqTo: state.freqTo, page: state.page, hideFurigana: state.hideFurigana,
+        maskMeaning: state.maskMeaning, showDetail: state.showDetail, rate: state.rate,
+        playlistMode: state.playlistMode, loopPlaylist: state.loopPlaylist,
+        autoNextGroup: state.autoNextGroup, theme: state.theme, shuffle: state.shuffle,
+        autoplay: state.autoplay, showFrontSentence: state.showFrontSentence
+      };
+    }
+    function progressBody() {
+      return JSON.stringify({
+        version: 1, status: progress.status, fav: progress.fav, prefs: currentPrefs()
+      });
+    }
+    function persist() {
+      if (!storeReady) return;
+      pendingSave = true;
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => { saveNow(); }, 400);
+    }
+    function saveNow() {
+      clearTimeout(saveTimer);
+      if (!pendingSave) return Promise.resolve(true);
+      pendingSave = false;
+      return fetch("./progress.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: progressBody(),
+        keepalive: true
+      }).then((res) => {
+        if (!res.ok) throw new Error("save");
+        return true;
+      }).catch(() => {
+        pendingSave = true;
+        if (!saveWarned) {
+          saveWarned = true;
+          toast("进度没有写到服务器");
+        }
+        return false;
+      });
+    }
+    function resetLearningState() {
+      progress.status = {};
+      progress.fav = {};
+      state.mode = "list";
+      state.query = "";
+      state.group = 1;
+      state.level = "全部";
+      state.pos = "全部";
+      state.status = "全部";
+      state.freqFrom = "";
+      state.freqTo = "";
+      state.page = 0;
+      state.hideFurigana = false;
+      state.maskMeaning = false;
+      state.showDetail = true;
+      state.rate = 1;
+      state.playlistMode = "ws";
+      state.loopPlaylist = false;
+      state.autoNextGroup = false;
+      state.theme = "light";
+      state.shuffle = false;
+      state.autoplay = true;
+      state.showFrontSentence = false;
+      state.cardIndex = 0;
+      state.flipped = false;
+      state.cardOrder = [];
+      search.value = "";
+      orderDirty = true;
+      try { player.playbackRate = state.rate; } catch (err) {}
+    }
+    function toast(text) {
+      const el = $("toast");
+      el.textContent = text;
+      el.hidden = false;
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => { el.hidden = true; }, 2400);
+    }
+
+    function statusOf(id) { return progress.status[String(id)] || ""; }
+    function isFav(id) { return !!progress.fav[String(id)]; }
+    function currentItem() { return byId.get(state.cardOrder[state.cardIndex]) || null; }
+
+    function freqSpan() {
+      if (!/^\d+$/.test(state.freqFrom) || !/^\d+$/.test(state.freqTo)) return null;
+      const from = Number(state.freqFrom);
+      const to = Number(state.freqTo);
+      return from <= to ? { lo: from, hi: to } : { lo: to, hi: from };
+    }
+    function viewingAllGroups() {
+      return state.group === 0 && !state.query.trim();
+    }
+    function showsAllFiltered() {
+      return viewingAllGroups() && !!freqSpan();
+    }
+    function shownItems() {
+      if (showsAllFiltered()) return filtered;
+      const start = state.page * PAGE_SIZE;
+      return filtered.slice(start, start + PAGE_SIZE);
+    }
+    function rebuildFilter() {
+      const query = kataToHira(state.query.trim().toLowerCase());
+      const searching = query.length > 0;
+      const span = !searching && state.group === 0 ? freqSpan() : null;
+      filtered = items.filter((item) => {
+        if (searching) return item.search.includes(query);
+        if (state.group > 0 && item.group !== state.group) return false;
+        if (span && (item.freq == null || item.freq < span.lo || item.freq > span.hi)) return false;
+        if (state.level === "核心" && item.id > CORE_COUNT) return false;
+        if (state.level !== "全部" && state.level !== "核心" && item.level !== state.level) return false;
+        if (state.pos !== "全部" && item.posMain !== state.pos) return false;
+        const st = statusOf(item.id);
+        if (state.status === "未标记" && st) return false;
+        if (state.status === "待复习" && st !== "review") return false;
+        if (state.status === "已掌握" && st !== "known") return false;
+        if (state.status === "收藏" && !isFav(item.id)) return false;
+        return true;
+      });
+    }
+    function shuffleIds(list) {
+      const copy = list.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+    function syncCardOrder() {
+      const ids = filtered.map((item) => item.id);
+      const keepIndex = (list, current) => {
+        const idx = list.indexOf(current);
+        state.cardIndex = idx >= 0 ? idx : Math.min(state.cardIndex, Math.max(0, list.length - 1));
+      };
+      if (state.shuffle) {
+        if (orderDirty) {
+          state.cardOrder = shuffleIds(ids);
+          state.cardIndex = 0;
+          state.flipped = false;
+        } else {
+          const allowed = new Set(ids);
+          const current = state.cardOrder[state.cardIndex];
+          state.cardOrder = state.cardOrder.filter((id) => allowed.has(id));
+          const seen = new Set(state.cardOrder);
+          ids.forEach((id) => { if (!seen.has(id)) state.cardOrder.push(id); });
+          keepIndex(state.cardOrder, current);
+        }
+      } else {
+        const current = state.cardOrder[state.cardIndex];
+        state.cardOrder = ids;
+        keepIndex(ids, current);
+      }
+      orderDirty = false;
+      if (!state.cardOrder.length) state.cardIndex = 0;
+    }
+
+    function pickJaVoice() {
+      if (!window.speechSynthesis) return null;
+      const voices = speechSynthesis.getVoices();
+      return voices.find((voice) => /ja[-_]?JP/i.test(voice.lang))
+        || voices.find((voice) => /^ja/i.test(voice.lang))
+        || null;
+    }
+    function invalidateAudio() {
+      playToken += 1;
+      player.onended = null;
+      player.onerror = null;
+      try { player.pause(); } catch (err) {}
+      if (window.speechSynthesis) {
+        try { speechSynthesis.cancel(); } catch (err) {}
+      }
+    }
+    function speak(text, onDone) {
+      if (!window.speechSynthesis || !text) { onDone(); return; }
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "ja-JP";
+      utterance.rate = state.rate;
+      const voice = pickJaVoice();
+      if (voice) utterance.voice = voice;
+      utterance.onend = onDone;
+      utterance.onerror = onDone;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(utterance);
+    }
+    function startClip(clip, onDone) {
+      invalidateAudio();
+      const token = playToken;
+      let settled = false;
+      let ttsStarted = false;
+      const finish = () => {
+        if (settled || token !== playToken) return;
+        settled = true;
+        onDone();
+      };
+      const useTts = () => {
+        if (settled || token !== playToken || ttsStarted) return;
+        ttsStarted = true;
+        speak(clip.text, finish);
+      };
+      if (!clip || !clip.file) { useTts(); return; }
+      const url = new URL("./media/audio/" + clip.file, location.href).href;
+      try { player.playbackRate = state.rate; } catch (err) {}
+      player.onended = finish;
+      player.onerror = useTts;
+      if (player.src === url) {
+        try { player.currentTime = 0; } catch (err) {}
+        player.play().catch(useTts);
+        return;
+      }
+      player.src = url;
+      player.play().catch(useTts);
+    }
+    function playOne(file, text) {
+      if (playlist.active) stopPlaylist();
+      if (sentenceLoop) {
+        sentenceLoop = null;
+        syncLoopButtons();
+      }
+      if (!playlist.active) updatePlaylistUi();
+      startClip({ file, text, id: 0, kind: "" }, () => {});
+    }
+    function loopKey(id, which, index) {
+      return { id: id, which: which, index: which === "extra" ? index : 0 };
+    }
+    function loopMatches(key) {
+      return !!(sentenceLoop && key
+        && sentenceLoop.id === key.id
+        && sentenceLoop.which === key.which
+        && sentenceLoop.index === key.index);
+    }
+    function clipFor(item, which, index) {
+      if (!item) return null;
+      if (which === "word") return { file: item.wordAudio, text: item.word };
+      if (which === "extra") {
+        const extra = (item.extra || [])[index];
+        if (!extra) return null;
+        return { file: extra.audio || "", text: extra.text || plain(extra.ruby) };
+      }
+      return { file: item.sentenceAudio, text: item.sentence || plain(item.sentenceRuby) };
+    }
+    function syncLoopButtons() {
+      document.querySelectorAll('[data-act="loop-one"]').forEach((btn) => {
+        const which = btn.dataset.which || "sentence";
+        const index = btn.dataset.index != null && btn.dataset.index !== "" ? Number(btn.dataset.index) : 0;
+        const on = loopMatches(loopKey(Number(btn.dataset.id), which, index));
+        btn.classList.toggle("on", on);
+        btn.setAttribute("aria-pressed", String(on));
+      });
+    }
+    function stopSentenceLoop() {
+      if (!sentenceLoop) return;
+      sentenceLoop = null;
+      invalidateAudio();
+      syncLoopButtons();
+      if (!playlist.active) updatePlaylistUi();
+    }
+    function playSentenceLoop(scroll) {
+      if (!sentenceLoop) return;
+      const current = sentenceLoop;
+      const item = byId.get(current.id);
+      const clip = clipFor(item, current.which, current.index);
+      if (!clip || (!clip.file && !clip.text) || (!clip.file && !window.speechSynthesis)) {
+        stopSentenceLoop();
+        return;
+      }
+      updatePlaylistUi();
+      if (scroll && state.mode === "list") focusItem(current.id);
+      syncLoopButtons();
+      startClip({ file: clip.file, text: clip.text, id: current.id, kind: "单句" }, () => {
+        if (!loopMatches(current)) return;
+        playSentenceLoop(false);
+      });
+    }
+    function toggleSentenceLoop(item, which, index) {
+      const key = loopKey(item.id, which, index);
+      if (loopMatches(key)) {
+        stopSentenceLoop();
+        return;
+      }
+      const clip = clipFor(item, key.which, key.index);
+      if (!clip || (!clip.file && !clip.text)) return;
+      if (playlist.active) stopPlaylist();
+      sentenceLoop = key;
+      playSentenceLoop(true);
+    }
+    function buildClips(list) {
+      const clips = [];
+      list.forEach((item) => {
+        const wordClip = { id: item.id, file: item.wordAudio, text: item.word, kind: "单词" };
+        clips.push(wordClip);
+        if (state.playlistMode === "wws") clips.push(Object.assign({}, wordClip));
+        clips.push({
+          id: item.id,
+          file: item.sentenceAudio,
+          text: item.sentence || plain(item.sentenceRuby),
+          kind: "例句"
+        });
+      });
+      return clips;
+    }
+    function syncStickyHeight() {
+      const sticky = document.querySelector(".sticky");
+      if (!sticky) return 0;
+      const h = Math.ceil(sticky.getBoundingClientRect().height);
+      document.documentElement.style.setProperty("--sticky", h + "px");
+      return h;
+    }
+    function scrollToCard(el, immediate) {
+      const apply = () => {
+        if (!el.isConnected) return;
+        const stickyH = syncStickyHeight();
+        const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY - stickyH - 12);
+        if (!immediate) {
+          window.scrollTo({ top, behavior: "smooth" });
+          return;
+        }
+        const root = document.documentElement;
+        const previous = root.style.scrollBehavior;
+        root.style.scrollBehavior = "auto";
+        window.scrollTo(0, top);
+        root.style.scrollBehavior = previous;
+      };
+      apply();
+      if (immediate) requestAnimationFrame(apply);
+    }
+    function focusItem(id) {
+      const idx = filtered.findIndex((item) => item.id === id);
+      if (idx < 0 || state.mode !== "list") return;
+      const page = showsAllFiltered() ? state.page : Math.floor(idx / PAGE_SIZE);
+      const pageChanged = page !== state.page;
+      if (pageChanged) {
+        state.page = page;
+        renderList();
+        persist();
+      }
+      document.querySelectorAll(".is-current").forEach((el) => el.classList.remove("is-current"));
+      const el = listView.querySelector('.card[data-id="' + id + '"]');
+      if (!el) return;
+      el.classList.add("is-current");
+      const stickyH = syncStickyHeight();
+      const distance = Math.abs(el.getBoundingClientRect().top - stickyH - 12);
+      scrollToCard(el, pageChanged || distance > window.innerHeight * 1.5);
+    }
+    function playPlaylistIndex() {
+      if (!playlist.active || playlist.paused) return;
+      const clip = playlist.clips[playlist.i];
+      if (!clip) { continueAfterQueue(); return; }
+      updatePlaylistUi();
+      focusItem(clip.id);
+      startClip(clip, () => {
+        if (!playlist.active || playlist.paused) return;
+        playlist.i += 1;
+        playPlaylistIndex();
+      });
+    }
+    function clipsForGroup(group) {
+      const previousGroup = state.group;
+      const previousPage = state.page;
+      const previousFiltered = filtered;
+      state.group = group;
+      state.page = 0;
+      rebuildFilter();
+      const clips = buildClips(filtered);
+      if (!clips.length) {
+        state.group = previousGroup;
+        state.page = previousPage;
+        filtered = previousFiltered;
+        return null;
+      }
+      return clips;
+    }
+    function takeNextGroupClips() {
+      if (!state.autoNextGroup || state.query.trim()) return null;
+      if (!(state.group >= 1 && state.group <= GROUP_MAX)) return null;
+      const start = state.group;
+      let group = start;
+      for (let n = 0; n < GROUP_MAX; n++) {
+        if (group >= GROUP_MAX) {
+          if (!state.loopPlaylist) return null;
+          group = 1;
+        } else {
+          group += 1;
+        }
+        if (group === start) return null;
+        const clips = clipsForGroup(group);
+        if (clips) return clips;
+      }
+      return null;
+    }
+    function continueAfterQueue() {
+      if (!playlist.active || playlist.paused) return;
+      const clips = takeNextGroupClips();
+      if (clips) {
+        playlist.clips = clips;
+        playlist.i = 0;
+        state.page = 0;
+        render();
+        playPlaylistIndex();
+        return;
+      }
+      if (state.loopPlaylist && playlist.clips.length) {
+        playlist.i = 0;
+        playPlaylistIndex();
+        return;
+      }
+      stopPlaylist();
+    }
+    function startPlaylist() {
+      if (state.mode !== "list") {
+        state.mode = "list";
+        render();
+      }
+      if (!filtered.length) { toast("当前没有可播放的词条"); return; }
+      if (sentenceLoop) {
+        sentenceLoop = null;
+        syncLoopButtons();
+      }
+      playlist.active = true;
+      playlist.paused = false;
+      playlist.clips = buildClips(filtered);
+      playlist.i = 0;
+      playPlaylistIndex();
+    }
+    function pausePlaylist() {
+      playlist.paused = true;
+      invalidateAudio();
+      updatePlaylistUi();
+    }
+    function resumePlaylist() {
+      if (!playlist.active) return;
+      playlist.paused = false;
+      playPlaylistIndex();
+    }
+    function stopPlaylist() {
+      const wasActive = playlist.active;
+      playlist.active = false;
+      playlist.paused = false;
+      playlist.clips = [];
+      playlist.i = 0;
+      if (wasActive) invalidateAudio();
+      document.querySelectorAll(".is-current").forEach((el) => el.classList.remove("is-current"));
+      updatePlaylistUi();
+    }
+    function updatePlaylistUi() {
+      const playBtn = $("playAllBtn");
+      const stopBtn = $("stopPlayBtn");
+      const label = $("nowPlaying");
+      if (!playlist.active) {
+        playBtn.textContent = "连播";
+        playBtn.setAttribute("aria-pressed", "false");
+        if (sentenceLoop) {
+          const item = byId.get(sentenceLoop.id);
+          stopBtn.disabled = false;
+          label.textContent = "单句循环 · " + (item ? item.word : "");
+        } else {
+          stopBtn.disabled = true;
+          label.textContent = "";
+        }
+        syncStickyHeight();
+        return;
+      }
+      playBtn.textContent = playlist.paused ? "继续" : "暂停";
+      playBtn.setAttribute("aria-pressed", "true");
+      stopBtn.disabled = false;
+      const clip = playlist.clips[playlist.i];
+      const item = clip && byId.get(clip.id);
+      label.textContent = clip ? (playlist.i + 1) + "/" + playlist.clips.length + " · " + (item ? item.word : "") + " · " + clip.kind : "";
+      syncStickyHeight();
+    }
+
+    function spoiler(html, id, kind) {
+      return '<div class="spoiler" data-act="reveal" data-id="' + id + '" data-kind="' + kind + '">' + html + "</div>";
+    }
+    function lineTools(item, which) {
+      const playAct = which === "word" ? "play-word" : "play-sentence";
+      const title = which === "word" ? "朗读单词" : "朗读这一句";
+      let html = '<span class="line-tools">'
+        + '<button type="button" class="mini" data-act="' + playAct + '" data-id="' + item.id + '" title="' + title + '">朗读</button>';
+      if (which !== "word") {
+        html += '<button type="button" class="mini" data-act="loop-one" data-id="' + item.id + '" data-which="sentence" title="反复播放这一句">循环</button>';
+      }
+      return html + "</span>";
+    }
+    function wordLine(item) {
+      return '<div class="word-line"><p class="word">' + item.wordRuby + "</p>" + lineTools(item, "word") + "</div>";
+    }
+    function actions(item) {
+      const st = statusOf(item.id);
+      const fav = isFav(item.id);
+      return '<div class="actions">'
+        + '<button type="button" data-act="play-word" data-id="' + item.id + '">读单词</button>'
+        + '<button type="button" data-act="play-sentence" data-id="' + item.id + '">读例句</button>'
+        + '<button type="button" data-act="loop-one" data-id="' + item.id + '" data-which="sentence" title="反复播放这一句">单句循环</button>'
+        + '<button type="button" data-act="fav" data-id="' + item.id + '"' + (fav ? ' class="on"' : "") + ' aria-pressed="' + fav + '">' + (fav ? "已收藏" : "收藏") + "</button>"
+        + '<button type="button" data-act="review" data-id="' + item.id + '"' + (st === "review" ? ' class="on"' : "") + ' aria-pressed="' + (st === "review") + '">待复习</button>'
+        + '<button type="button" data-act="known" data-id="' + item.id + '"' + (st === "known" ? ' class="on"' : "") + ' aria-pressed="' + (st === "known") + '">已掌握</button>'
+        + "</div>";
+    }
+    function detailBlocks(item) {
+      if (!state.showDetail) return "";
+      let html = "";
+      if (item.note) html += "<details><summary>词汇说明</summary><div class='rich'>" + item.note + "</div></details>";
+      if (item.grammar) html += "<details><summary>语法</summary><div class='rich'>" + item.grammar + "</div></details>";
+      if (item.pitchNote) html += "<details><summary>音调说明</summary><div class='rich'>" + item.pitchNote + "</div></details>";
+      return html;
+    }
+    function kindLabel(kind) {
+      if (kind === "related") return "关联";
+      if (kind === "antonym") return "反义";
+      return "例句";
+    }
+    function mainSentence(item, open) {
+      let html = "";
+      if (item.sentenceKind === "related" || item.sentenceKind === "antonym") {
+        html += '<div class="meta"><span class="kind-tag">' + kindLabel(item.sentenceKind) + "</span></div>";
+      }
+      html += '<div class="sentence-line"><div class="sentence">' + (item.sentenceRuby || esc(item.sentence)) + "</div>" + lineTools(item, "sentence") + "</div>";
+      if (item.sentenceMeaning) {
+        html += open
+          ? "<div class='spoiler open'>" + item.sentenceMeaning + "</div>"
+          : spoiler(item.sentenceMeaning, item.id, "s");
+      }
+      return html;
+    }
+    function extraHtml(item, open) {
+      if (!item.extra || !item.extra.length) return "";
+      return item.extra.map((ex, index) => {
+        const meaning = ex.meaning
+          ? (open
+            ? "<div class='spoiler open'>" + esc(ex.meaning) + "</div>"
+            : spoiler(esc(ex.meaning), item.id, "x" + index))
+          : "";
+        return '<div class="extra"><div class="meta"><span class="kind-tag">' + kindLabel(ex.kind) + "</span>"
+          + '<button type="button" class="mini" data-act="play-extra" data-id="' + item.id + '" data-index="' + index + '">朗读</button>'
+          + '<button type="button" class="mini" data-act="loop-one" data-id="' + item.id + '" data-which="extra" data-index="' + index + '" title="反复播放这一句">循环</button></div>'
+          + '<div class="sentence">' + (ex.ruby || esc(ex.text || "")) + "</div>"
+          + meaning + "</div>";
+      }).join("");
+    }
+    function levelBadge(item) {
+      return item.level ? '<span class="level">' + esc(item.level) + "</span>" : "";
+    }
+    function imageButton(item) {
+      if (!state.showDetail || !item.image) return "";
+      const src = "./media/img/" + item.image;
+      return '<button type="button" class="thumb-btn" data-act="zoom" data-src="' + esc(src) + '" aria-label="查看配图"><img src="' + esc(src) + '" alt="" loading="lazy"></button>';
+    }
+    function renderArticle(item) {
+      const st = statusOf(item.id);
+      return '<article class="card' + (st ? " status-" + st : "") + '" data-id="' + item.id + '">'
+        + '<div class="word-col"><div class="meta"><span class="idx">#' + String(item.id).padStart(4, "0") + '</span><span class="pos" title="' + esc(item.pos) + '">' + esc(item.posMain) + "</span>"
+        + levelBadge(item)
+        + (item.freq != null ? '<span class="freq">词频 ' + item.freq + "</span>" : "")
+        + "</div>" + wordLine(item) + '<p class="kana">' + esc(item.reading) + "</p>"
+        + (item.pitch ? '<div class="pitch">' + item.pitch + "</div>" : "")
+        + (item.meaning ? spoiler(esc(item.meaning), item.id, "m") : "")
+        + '</div><div class="sent-col">' + mainSentence(item, false)
+        + extraHtml(item, false)
+        + detailBlocks(item)
+        + '</div><div class="side">' + imageButton(item) + actions(item) + "</div></article>";
+    }
+    function renderFreqBar() {
+      if (!viewingAllGroups()) return "";
+      return '<div class="pager"><span>词频</span>'
+        + '<input id="freqFrom" type="number" min="0" step="1" inputmode="numeric" placeholder="起" aria-label="词频起点" value="' + esc(state.freqFrom) + '">'
+        + '<span>到</span>'
+        + '<input id="freqTo" type="number" min="0" step="1" inputmode="numeric" placeholder="止" aria-label="词频终点" value="' + esc(state.freqTo) + '">'
+        + "</div>";
+    }
+    function renderPager() {
+      if (showsAllFiltered()) return "";
+      const total = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+      if (filtered.length <= PAGE_SIZE) return "";
+      return '<div class="pager"><button type="button" data-act="page" data-page="-1"' + (state.page === 0 ? " disabled" : "") + '>上一页</button><span>第 '
+        + (state.page + 1) + " / " + total + ' 页</span><button type="button" data-act="page" data-page="+1"'
+        + (state.page >= total - 1 ? " disabled" : "") + ">下一页</button></div>";
+    }
+    function renderList() {
+      const pageItems = shownItems();
+      const start = showsAllFiltered() ? 0 : state.page * PAGE_SIZE;
+      const freqBar = renderFreqBar();
+      if (!pageItems.length) {
+        const searching = state.query.trim().length > 0;
+        const span = searching ? null : freqSpan();
+        const empty = searching
+          ? "没有符合搜索的词条。"
+          : span
+            ? "没有词频介于 " + span.lo + " 和 " + span.hi + " 之间的词条。"
+            : "没有符合条件的词条。分组和等级会一起筛选，可以改成全部分组或全部等级。";
+        listView.innerHTML = freqBar + "<p class='empty'>" + empty + "</p>";
+        syncLoopButtons();
+        return;
+      }
+      const searching = state.query.trim().length > 0;
+      const span = viewingAllGroups() ? freqSpan() : null;
+      let range = searching
+        ? "全库搜索「" + esc(state.query.trim()) + "」"
+        : state.group > 0
+          ? "第 " + state.group + " 组 · " + ((state.group - 1) * 50 + 1) + "–" + Math.min(state.group * 50, items.length)
+          : "全部词条";
+      if (!searching && state.level === "核心") range += " · 核心";
+      else if (!searching && state.level !== "全部") range += " · " + esc(state.level);
+      if (span) range += " · 词频 " + span.lo + "–" + span.hi;
+      const hint = "<p class='hint'>" + range + " · 共 " + filtered.length + " 条"
+        + (span ? "" : " · 本页 " + (start + 1) + "–" + (start + pageItems.length)) + "</p>";
+      const pager = renderPager();
+      listView.innerHTML = hint + freqBar + pager + pageItems.map(renderArticle).join("") + pager;
+      const clip = playlist.active ? playlist.clips[playlist.i] : null;
+      if (clip) {
+        const el = listView.querySelector('.card[data-id="' + clip.id + '"]');
+        if (el) el.classList.add("is-current");
+      }
+      syncLoopButtons();
+    }
+    function renderFlash() {
+      const item = currentItem();
+      $("cardPos").textContent = state.cardOrder.length ? (state.cardIndex + 1) + " / " + state.cardOrder.length : "0 / 0";
+      $("shuffleBtn").classList.toggle("on", state.shuffle);
+      $("shuffleBtn").setAttribute("aria-pressed", String(state.shuffle));
+      $("autoplayBtn").classList.toggle("on", state.autoplay);
+      $("autoplayBtn").setAttribute("aria-pressed", String(state.autoplay));
+      $("frontSentenceBtn").classList.toggle("on", state.showFrontSentence);
+      $("frontSentenceBtn").setAttribute("aria-pressed", String(state.showFrontSentence));
+      $("prevCard").disabled = !state.cardOrder.length;
+      $("nextCard").disabled = !state.cardOrder.length;
+      $("flipCardBtn").disabled = !item;
+      if (!item) {
+        flashcard.innerHTML = "<p class='empty'>没有符合条件的词条。</p>";
+        syncLoopButtons();
+        return;
+      }
+      if (!state.flipped) {
+        flashcard.innerHTML = '<article class="sheet front' + (statusOf(item.id) ? " status-" + statusOf(item.id) : "") + '" data-id="' + item.id + '">'
+          + '<div class="meta"><span class="idx">#' + String(item.id).padStart(4, "0") + '</span><span class="pos" title="' + esc(item.pos) + '">' + esc(item.posMain) + "</span>"
+          + levelBadge(item) + "</div>"
+          + wordLine(item) + '<p class="kana">' + esc(item.reading) + "</p>"
+          + (state.showFrontSentence ? '<div class="sentence-line front-sentence"><div class="sentence">' + (item.sentenceRuby || esc(item.sentence)) + "</div>" + lineTools(item, "sentence") + "</div>" : "")
+          + actions(item)
+          + "<p class='hint' style='text-align:center'>点击空白处或按空格看释义</p></article>";
+        syncLoopButtons();
+        return;
+      }
+      flashcard.innerHTML = '<article class="sheet' + (statusOf(item.id) ? " status-" + statusOf(item.id) : "") + '" data-id="' + item.id + '">'
+        + '<div class="meta"><span class="idx">#' + String(item.id).padStart(4, "0") + '</span><span class="pos" title="' + esc(item.pos) + '">' + esc(item.pos) + "</span>"
+        + levelBadge(item)
+        + (item.freq != null ? "<span class='freq'>词频 " + item.freq + "</span>" : "") + "</div>"
+        + wordLine(item) + '<p class="kana">' + esc(item.reading) + "</p>"
+        + (item.pitch ? '<div class="pitch">' + item.pitch + "</div>" : "")
+        + (item.meaning ? "<p class='meaning'>" + esc(item.meaning) + "</p>" : "")
+        + mainSentence(item, true)
+        + extraHtml(item, true)
+        + detailBlocks(item)
+        + (state.showDetail && item.image ? "<p><img class='illu' src='./media/img/" + esc(item.image) + "' alt=''></p>" : "")
+        + actions(item)
+        + "</article>";
+      syncLoopButtons();
+    }
+    function renderStats() {
+      let known = 0;
+      let review = 0;
+      let fav = 0;
+      items.forEach((item) => {
+        const st = statusOf(item.id);
+        if (st === "known") known += 1;
+        else if (st === "review") review += 1;
+        if (isFav(item.id)) fav += 1;
+      });
+      const ratio = items.length ? known / items.length : 0;
+      const shown = ratio > 0 && ratio < 0.1 ? (ratio * 100).toFixed(1) : String(Math.round(ratio * 100));
+      $("stats").innerHTML = ""
+        + stat("词条", items.length, "核心 " + CORE_COUNT)
+        + stat("已掌握", known, shown + "%")
+        + stat("待复习", review, "着重再看")
+        + stat("收藏", fav, "单独筛选");
+      const bar = $("stats").querySelector(".bar i");
+      if (bar) bar.style.width = (ratio * 100) + "%";
+    }
+    function stat(label, value, note) {
+      const bar = label === "已掌握" ? "<div class='bar'><i></i></div>" : "";
+      return "<div class='stat'><b>" + value + "</b><span>" + label + " · " + note + "</span>" + bar + "</div>";
+    }
+    function syncControls() {
+      document.body.classList.toggle("dark", state.theme === "dark");
+      document.body.classList.toggle("hide-furigana", state.hideFurigana);
+      document.body.classList.toggle("mask-meaning", state.maskMeaning);
+      document.body.classList.toggle("is-searching", state.query.trim().length > 0);
+      $("themeBtn").textContent = state.theme === "dark" ? "浅色" : "深色";
+      groupSelect.value = String(state.group);
+      posSelect.value = state.pos;
+      statusSelect.value = state.status;
+      rateSelect.value = String(state.rate);
+      playlistModeSelect.value = state.playlistMode;
+      document.querySelectorAll("[data-mode]").forEach((btn) => btn.classList.toggle("on", btn.dataset.mode === state.mode));
+      document.querySelectorAll("#groupChips [data-level]").forEach((btn) => {
+        btn.classList.toggle("on", btn.dataset.level === state.level);
+      });
+      const furiganaOn = !state.hideFurigana;
+      $("furiganaBtn").classList.toggle("on", furiganaOn);
+      $("furiganaBtn").setAttribute("aria-pressed", String(furiganaOn));
+      $("furiganaBtn").textContent = furiganaOn ? "注音" : "注音关";
+      $("maskBtn").classList.toggle("on", state.maskMeaning);
+      $("maskBtn").setAttribute("aria-pressed", String(state.maskMeaning));
+      $("detailBtn").classList.toggle("on", state.showDetail);
+      $("detailBtn").setAttribute("aria-pressed", String(state.showDetail));
+      $("loopBtn").classList.toggle("on", state.loopPlaylist);
+      $("loopBtn").setAttribute("aria-pressed", String(state.loopPlaylist));
+      $("nextGroupBtn").classList.toggle("on", state.autoNextGroup);
+      $("nextGroupBtn").setAttribute("aria-pressed", String(state.autoNextGroup));
+      listView.hidden = state.mode !== "list";
+      cardView.hidden = state.mode !== "card";
+    }
+    function render() {
+      rebuildFilter();
+      const maxPage = Math.max(0, Math.ceil(filtered.length / PAGE_SIZE) - 1);
+      if (state.page > maxPage) state.page = maxPage;
+      syncControls();
+      syncCardOrder();
+      renderStats();
+      if (state.mode === "list") renderList();
+      else renderFlash();
+      updatePlaylistUi();
+      persist();
+    }
+    function resetView() {
+      state.page = 0;
+      state.cardIndex = 0;
+      state.flipped = false;
+      orderDirty = true;
+      stopPlaylist();
+      render();
+    }
+
+    function stepCard(delta) {
+      if (!state.cardOrder.length) return;
+      state.cardIndex = (state.cardIndex + delta + state.cardOrder.length) % state.cardOrder.length;
+      state.flipped = false;
+      renderFlash();
+      persist();
+      if (state.autoplay) {
+        const item = currentItem();
+        if (item) playOne(item.wordAudio, item.word);
+      }
+    }
+    function flipCard() {
+      if (!currentItem()) return;
+      state.flipped = !state.flipped;
+      renderFlash();
+      if (!state.autoplay) return;
+      const item = currentItem();
+      if (state.flipped) playOne(item.sentenceAudio, item.sentence || plain(item.sentenceRuby));
+      else playOne(item.wordAudio, item.word);
+    }
+    function setStatus(id, value) {
+      const key = String(id);
+      if (progress.status[key] === value) delete progress.status[key];
+      else progress.status[key] = value;
+      render();
+    }
+    function toggleFav(id) {
+      const key = String(id);
+      if (progress.fav[key]) delete progress.fav[key];
+      else progress.fav[key] = true;
+      render();
+    }
+
+    function studyItems(scope) {
+      if (scope === "page") return shownItems();
+      return filtered.slice();
+    }
+    function studyScopeLabel(scope, list) {
+      const searching = state.query.trim().length > 0;
+      let range;
+      if (searching) range = "搜索「" + state.query.trim() + "」";
+      else if (state.group > 0) range = "第 " + state.group + " 组";
+      else range = "全部词条";
+      const span = searching ? null : (viewingAllGroups() ? freqSpan() : null);
+      if (!searching) {
+        if (span) range += " · 词频 " + span.lo + "–" + span.hi;
+        if (state.level === "核心") range += " · 核心";
+        else if (state.level !== "全部") range += " · " + state.level;
+        if (state.pos !== "全部") range += " · " + state.pos;
+        if (state.status !== "全部") range += " · " + state.status;
+      }
+      if (scope === "page") {
+        const start = showsAllFiltered() ? 0 : state.page * PAGE_SIZE;
+        range += span
+          ? " · 共 " + list.length + " 条"
+          : " · 本页 " + (start + 1) + "–" + (start + list.length) + " · 当前筛选共 " + filtered.length + " 条";
+      } else {
+        range += " · 共 " + list.length + " 条";
+      }
+      return range;
+    }
+    function studyMarks(item) {
+      const marks = [];
+      const status = statusOf(item.id);
+      if (status === "review") marks.push("待复习");
+      else if (status === "known") marks.push("已掌握");
+      if (isFav(item.id)) marks.push("收藏");
+      return marks;
+    }
+    function studyExportBoot() {
+      const STUDY = window.STUDY;
+      const DATA = STUDY.data;
+      const SCOPE = STUDY.scope;
+      const AUDIO_BASE = STUDY.audioBase || "";
+      const body = document.body;
+      const list = document.getElementById("list");
+      const topPad = document.getElementById("topPad");
+      const botPad = document.getElementById("botPad");
+      const none = document.getElementById("none");
+      const miss = Object.create(null);
+      const open = Object.create(null);
+      const heights = new Float64Array(DATA.length);
+      const GAP = 8;
+      const OVERSCAN = 1600;
+      let cachedIndices = null;
+      let cachedMissOnly = null;
+      let lastRange = "";
+      let printMode = false;
+      let playingKey = "";
+      let ticking = false;
+      let adjusting = false;
+      let playToken = 0;
+      const player = new Audio();
+      player.preload = "none";
+
+      function esc(value) {
+        return String(value == null ? "" : value).replace(/[&<>"']/g, function (ch) {
+          return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch];
+        });
+      }
+      function plain(html) {
+        return String(html || "")
+          .replace(/<br\s*\/?>/gi, " ")
+          .replace(/<[^>]+>/g, " ")
+          .replace(/&nbsp;/gi, " ")
+          .replace(/&amp;/g, "&")
+          .replace(/\s+/g, " ")
+          .trim();
+      }
+      function padId(id) {
+        return "#" + String(id).padStart(4, "0");
+      }
+      function keyOf(index, kind) {
+        return index + ":" + kind;
+      }
+      function itemHasMiss(index) {
+        return miss[keyOf(index, "word")] || miss[keyOf(index, "sentence")] || miss[keyOf(index, "grammar")];
+      }
+      function missOnlyOn() {
+        return body.classList.contains("miss-only");
+      }
+      function invalidateIndices() {
+        cachedIndices = null;
+        cachedMissOnly = null;
+      }
+      function getIndices() {
+        const only = missOnlyOn();
+        if (cachedIndices && cachedMissOnly === only) return cachedIndices;
+        cachedMissOnly = only;
+        if (!only) {
+          const all = new Array(DATA.length);
+          for (let i = 0; i < DATA.length; i++) all[i] = i;
+          cachedIndices = all;
+          return all;
+        }
+        const out = [];
+        for (let i = 0; i < DATA.length; i++) if (itemHasMiss(i)) out.push(i);
+        cachedIndices = out;
+        return out;
+      }
+      function showRow(index, kind, only) {
+        if (kind === "grammar" && !DATA[index].g) return false;
+        return !only || !!miss[keyOf(index, kind)];
+      }
+      function estimateHeight(index, only) {
+        let h = 28;
+        if (showRow(index, "word", only)) h += 36;
+        if (showRow(index, "sentence", only)) h += 56;
+        if (showRow(index, "grammar", only)) h += 40;
+        return h;
+      }
+      function heightOf(index, only) {
+        return heights[index] || estimateHeight(index, only);
+      }
+      function buildPrefix(indices, only) {
+        const prefix = new Float64Array(indices.length + 1);
+        for (let k = 0; k < indices.length; k++) {
+          prefix[k + 1] = prefix[k] + heightOf(indices[k], only) + (k < indices.length - 1 ? GAP : 0);
+        }
+        return prefix;
+      }
+      function findStart(prefix, y) {
+        let lo = 0;
+        let hi = prefix.length - 2;
+        while (lo < hi) {
+          const mid = (lo + hi) >> 1;
+          if (prefix[mid + 1] <= y) lo = mid + 1;
+          else hi = mid;
+        }
+        return lo;
+      }
+      function findEnd(prefix, y) {
+        let lo = 0;
+        let hi = prefix.length - 2;
+        while (lo < hi) {
+          const mid = (lo + hi + 1) >> 1;
+          if (prefix[mid] < y) lo = mid;
+          else hi = mid - 1;
+        }
+        return lo;
+      }
+      function rowHtml(index, kind, promptHtml, answerHtml, file, text) {
+        const key = keyOf(index, kind);
+        const isMiss = !!miss[key];
+        const isOpen = !!open[key];
+        const play = (file || text)
+          ? '<button type="button" class="play' + (playingKey === key ? " playing" : "") + '" data-file="' + esc(file || "") + '" data-text="' + esc(text || "") + '" title="播放读音" aria-label="播放读音">▶</button>'
+          : "";
+        return '<div class="row' + (isMiss ? " is-miss" : "") + '" data-kind="' + kind + '">'
+          + '<label class="miss"><input type="checkbox"' + (isMiss ? " checked" : "") + ">不会</label>"
+          + '<div class="prompt">' + play + '<div class="prompt-text">' + promptHtml + "</div></div>"
+          + '<div class="answer' + (isOpen ? " open" : "") + '"><div class="answer-text">' + answerHtml + "</div></div></div>";
+      }
+      function articleHtml(item, index, only) {
+        let rows = "";
+        if (showRow(index, "word", only)) {
+          const wordHtml = item.wr || esc(item.word);
+          const meaningHtml = plain(item.meaning) ? esc(item.meaning) : "（无释义）";
+          rows += rowHtml(index, "word", '<span class="word">' + wordHtml + '</span> <span class="kana">' + esc(item.reading) + "</span>", meaningHtml, item.wa, item.word);
+        }
+        if (showRow(index, "sentence", only)) {
+          const sentenceHtml = item.sr || esc(item.sentence || "");
+          const sentenceAnswer = plain(item.sm) ? item.sm : "（无译文）";
+          rows += rowHtml(index, "sentence", '<div class="sentence">' + sentenceHtml + "</div>", sentenceAnswer, item.sa, item.sentence || plain(item.sr));
+        }
+        if (showRow(index, "grammar", only)) {
+          rows += rowHtml(index, "grammar", '<div class="kind">语法</div>', item.g, "", "");
+        }
+        const marks = (item.marks || []).map(function (mark) {
+          return '<span class="mark">' + esc(mark) + "</span>";
+        }).join("");
+        return '<article data-index="' + index + '"' + (itemHasMiss(index) ? ' class="has-miss"' : "") + ">"
+          + '<header class="item-head"><span class="idx">' + padId(item.id) + '</span><span class="pos">' + esc(item.pos) + "</span>"
+          + marks + "</header>" + rows + "</article>";
+      }
+      function updateNone() {
+        none.hidden = !(missOnlyOn() && getIndices().length === 0);
+      }
+      function measureVisible() {
+        const articles = list.children;
+        for (let i = 0; i < articles.length; i++) {
+          heights[+articles[i].dataset.index] = articles[i].offsetHeight;
+        }
+      }
+      function keepAnchor(index, top) {
+        if (index < 0) return;
+        const el = list.querySelector('[data-index="' + index + '"]');
+        if (!el) return;
+        const delta = el.getBoundingClientRect().top - top;
+        if (Math.abs(delta) < 1) return;
+        adjusting = true;
+        window.scrollBy(0, delta);
+        adjusting = false;
+      }
+      function renderWindow(force) {
+        if (printMode && !force) return;
+        const only = missOnlyOn();
+        const indices = getIndices();
+        updateNone();
+        if (!indices.length) {
+          lastRange = "empty";
+          topPad.style.height = "0px";
+          botPad.style.height = "0px";
+          list.innerHTML = "";
+          return;
+        }
+        const prefix = buildPrefix(indices, only);
+        const top = topPad.getBoundingClientRect().top;
+        const yStart = Math.max(0, -top - OVERSCAN);
+        const yEnd = -top + window.innerHeight + OVERSCAN;
+        let start = findStart(prefix, yStart);
+        let end = findEnd(prefix, yEnd);
+        start = Math.max(0, start - 4);
+        end = Math.min(indices.length - 1, end + 4);
+        const range = start + ":" + end + ":" + indices.length + ":" + only;
+        const prev = list.firstElementChild;
+        const anchorIndex = prev ? +prev.dataset.index : -1;
+        const anchorTop = prev ? prev.getBoundingClientRect().top : 0;
+        if (!force && range === lastRange) {
+          topPad.style.height = prefix[start] + "px";
+          botPad.style.height = Math.max(0, prefix[indices.length] - prefix[start] - list.offsetHeight) + "px";
+          keepAnchor(anchorIndex, anchorTop);
+          return;
+        }
+        lastRange = range;
+        const parts = [];
+        for (let k = start; k <= end; k++) parts.push(articleHtml(DATA[indices[k]], indices[k], only));
+        list.innerHTML = parts.join("");
+        measureVisible();
+        const prefix2 = buildPrefix(indices, only);
+        topPad.style.height = prefix2[start] + "px";
+        botPad.style.height = Math.max(0, prefix2[indices.length] - prefix2[start] - list.offsetHeight) + "px";
+        keepAnchor(anchorIndex, anchorTop);
+      }
+      function renderAll() {
+        const only = missOnlyOn();
+        const indices = getIndices();
+        updateNone();
+        lastRange = "all";
+        topPad.style.height = "0px";
+        botPad.style.height = "0px";
+        if (!indices.length) {
+          list.innerHTML = "";
+          return;
+        }
+        const parts = new Array(indices.length);
+        for (let k = 0; k < indices.length; k++) parts[k] = articleHtml(DATA[indices[k]], indices[k], only);
+        list.innerHTML = parts.join("");
+      }
+      function endPrint() {
+        if (!printMode) return;
+        printMode = false;
+        renderWindow(true);
+      }
+      function pickJaVoice() {
+        if (!window.speechSynthesis) return null;
+        const voices = speechSynthesis.getVoices();
+        return voices.find(function (voice) { return /ja[-_]?JP/i.test(voice.lang); })
+          || voices.find(function (voice) { return /^ja/i.test(voice.lang); })
+          || null;
+      }
+      function stopPlay() {
+        playToken += 1;
+        playingKey = "";
+        player.onended = null;
+        player.onerror = null;
+        try { player.pause(); } catch (err) {}
+        if (window.speechSynthesis) {
+          try { speechSynthesis.cancel(); } catch (err) {}
+        }
+        const buttons = list.querySelectorAll(".play.playing");
+        for (let i = 0; i < buttons.length; i++) buttons[i].classList.remove("playing");
+      }
+      function speak(text, onDone) {
+        if (!window.speechSynthesis || !text) { onDone(); return; }
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = "ja-JP";
+        const voice = pickJaVoice();
+        if (voice) utterance.voice = voice;
+        utterance.onend = onDone;
+        utterance.onerror = onDone;
+        speechSynthesis.cancel();
+        speechSynthesis.speak(utterance);
+      }
+      function playClip(btn) {
+        const row = btn.closest(".row");
+        const article = btn.closest("article");
+        const file = btn.getAttribute("data-file") || "";
+        const text = btn.getAttribute("data-text") || "";
+        stopPlay();
+        playingKey = article.dataset.index + ":" + row.dataset.kind;
+        btn.classList.add("playing");
+        const token = playToken;
+        let settled = false;
+        let ttsStarted = false;
+        const finish = function () {
+          if (settled || token !== playToken) return;
+          settled = true;
+          playingKey = "";
+          btn.classList.remove("playing");
+        };
+        const useTts = function () {
+          if (settled || token !== playToken || ttsStarted) return;
+          ttsStarted = true;
+          speak(text, finish);
+        };
+        if (!file || !AUDIO_BASE) { useTts(); return; }
+        player.src = AUDIO_BASE + file;
+        player.onended = finish;
+        player.onerror = useTts;
+        player.play().catch(useTts);
+      }
+      function missText() {
+        const lines = [SCOPE, ""];
+        [["word", "单词不会"], ["sentence", "例句不会"], ["grammar", "语法不会"]].forEach(function (pair) {
+          const kind = pair[0];
+          lines.push(pair[1]);
+          let any = false;
+          for (let i = 0; i < DATA.length; i++) {
+            if (!miss[keyOf(i, kind)]) continue;
+            const item = DATA[i];
+            if (kind === "grammar" && !item.g) continue;
+            any = true;
+            const label = padId(item.id);
+            const head = (item.word + " " + (item.reading || "")).trim();
+            if (kind === "sentence") {
+              const prompt = item.sentence || plain(item.sr);
+              const answer = plain(item.sm);
+              lines.push(label + " " + head + " — " + prompt + (answer ? " — " + answer : ""));
+            } else if (kind === "grammar") {
+              lines.push(label + " " + head + " — " + plain(item.g));
+            } else {
+              const answer = plain(item.meaning);
+              lines.push(label + " " + head + (answer ? " — " + answer : ""));
+            }
+          }
+          if (!any) lines.push("（无）");
+          lines.push("");
+        });
+        return lines.join("\n").trim() + "\n";
+      }
+
+      document.addEventListener("change", function (event) {
+        const input = event.target;
+        if (!input.matches || !input.matches("input[type=checkbox]")) return;
+        const row = input.closest(".row");
+        const article = input.closest("article");
+        if (!row || !article) return;
+        const index = +article.dataset.index;
+        const kind = row.dataset.kind;
+        const key = keyOf(index, kind);
+        if (input.checked) miss[key] = 1;
+        else delete miss[key];
+        row.classList.toggle("is-miss", input.checked);
+        article.classList.toggle("has-miss", itemHasMiss(index));
+        if (missOnlyOn()) {
+          invalidateIndices();
+          renderWindow(true);
+        }
+      });
+      document.addEventListener("click", function (event) {
+        const btn = event.target.closest(".play");
+        if (btn) { playClip(btn); return; }
+        const answer = event.target.closest(".answer");
+        if (!answer || !body.classList.contains("mask")) return;
+        const row = answer.closest(".row");
+        const article = answer.closest("article");
+        if (!row || !article) return;
+        const key = keyOf(+article.dataset.index, row.dataset.kind);
+        if (open[key]) delete open[key];
+        else open[key] = 1;
+        answer.classList.toggle("open", !!open[key]);
+      });
+      document.getElementById("maskBtn").addEventListener("click", function () {
+        body.classList.toggle("mask");
+        const on = body.classList.contains("mask");
+        this.textContent = on ? "显示答案" : "遮住答案";
+        this.setAttribute("aria-pressed", String(on));
+      });
+      document.getElementById("missBtn").addEventListener("click", function () {
+        body.classList.toggle("miss-only");
+        const on = missOnlyOn();
+        this.textContent = on ? "看全部" : "只看不会";
+        this.classList.toggle("on", on);
+        this.setAttribute("aria-pressed", String(on));
+        heights.fill(0);
+        invalidateIndices();
+        renderWindow(true);
+      });
+      document.getElementById("furiBtn").addEventListener("click", function () {
+        body.classList.toggle("hide-furigana");
+        const on = !body.classList.contains("hide-furigana");
+        this.textContent = on ? "注音" : "注音关";
+        this.classList.toggle("on", on);
+        this.setAttribute("aria-pressed", String(on));
+      });
+      document.getElementById("printBtn").addEventListener("click", function () {
+        printMode = true;
+        renderAll();
+        requestAnimationFrame(function () {
+          window.print();
+          endPrint();
+        });
+      });
+      window.addEventListener("afterprint", endPrint);
+      document.getElementById("copyBtn").addEventListener("click", async function () {
+        const text = missText();
+        let ok = false;
+        try {
+          await navigator.clipboard.writeText(text);
+          ok = true;
+        } catch (err) {
+          try {
+            const area = document.createElement("textarea");
+            area.value = text;
+            document.body.appendChild(area);
+            area.select();
+            ok = document.execCommand("copy");
+            area.remove();
+          } catch (err2) { ok = false; }
+        }
+        this.textContent = ok ? "已复制" : "复制失败";
+        const btn = this;
+        setTimeout(function () { btn.textContent = "复制不会清单"; }, 1600);
+      });
+      window.addEventListener("scroll", function () {
+        if (ticking || printMode || adjusting) return;
+        ticking = true;
+        requestAnimationFrame(function () {
+          ticking = false;
+          renderWindow(false);
+        });
+      }, { passive: true });
+      window.addEventListener("resize", function () {
+        if (!printMode) renderWindow(true);
+      });
+      if (window.speechSynthesis) speechSynthesis.onvoiceschanged = function () { pickJaVoice(); };
+      renderWindow(true);
+    }
+    function buildStudyHtml(label, list) {
+      let audioBase = "";
+      try { audioBase = new URL("./media/audio/", location.href).href; } catch (err) {}
+      const payload = list.map((item) => {
+        const row = {
+          id: item.id,
+          pos: item.posMain || "",
+          word: item.word || "",
+          reading: item.reading || "",
+          wr: item.wordRuby || "",
+          sentence: item.sentence || "",
+          sr: item.sentenceRuby || "",
+          meaning: item.meaning || "",
+          sm: item.sentenceMeaning || "",
+          wa: item.wordAudio || "",
+          sa: item.sentenceAudio || ""
+        };
+        const marks = studyMarks(item);
+        if (marks.length) row.marks = marks;
+        if (plain(item.grammar)) row.g = item.grammar;
+        return row;
+      });
+      const json = JSON.stringify({ data: payload, scope: label, audioBase }).replace(/</g, "\\u003c");
+      return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+        + "<title>Kaishi 自测 · " + esc(label) + "</title><style>"
+        + "body{margin:0;color:#262521;background:#f6f3ec;font-family:'Noto Sans SC','Microsoft YaHei','PingFang SC',sans-serif;line-height:1.4;overflow-anchor:none}"
+        + "button,input{font:inherit;color:inherit}button{cursor:pointer}"
+        + ".tools{position:fixed;top:0;left:0;z-index:2;display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:rgba(246,243,236,.96)}"
+        + ".tools button,.play{border:1px solid #ddd7ca;border-radius:8px;background:#fffdf8}"
+        + ".tools button{padding:4px 10px}.tools button.on,.play.playing{background:#b7442e;color:#fff;border-color:#b7442e}"
+        + ".prompt{display:flex;gap:6px;align-items:flex-start;min-width:0}.prompt-text{min-width:0}"
+        + ".play{flex:0 0 auto;width:22px;height:22px;padding:0;margin-top:1px;color:#b7442e;font-size:.72rem;line-height:1}"
+        + "main{max-width:980px;margin:0 auto;padding:44px 16px 48px}"
+        + "#list{display:flex;flex-direction:column;gap:8px}"
+        + "#topPad,#botPad{width:100%;pointer-events:none}"
+        + "article{padding:6px 10px;border:1px solid #ddd7ca;border-radius:10px;background:#fffdf8}"
+        + ".item-head{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}"
+        + ".idx,.pos,.mark{border-radius:999px;padding:0 6px;background:#f6ddd5;color:#b7442e;font-size:.78rem;font-weight:700}"
+        + ".mark{background:#f3eee4;color:#6e6a61;font-weight:600}"
+        + ".word,.sentence{font-family:'Yu Gothic UI','Yu Gothic','Hiragino Sans','Meiryo','Microsoft YaHei',sans-serif}"
+        + ".word{font-size:1.1rem;font-weight:700}.kana{color:#6e6a61;font-size:.9rem}"
+        + ".sentence{font-size:.95rem}.kind{color:#6e6a61}"
+        + "rt{font-size:.42em;font-weight:600;color:#6e6a61}"
+        + "body.hide-furigana rt{opacity:0}body.hide-furigana .kana{display:none}"
+        + ".row{display:grid;grid-template-columns:64px minmax(0,1.1fr) minmax(0,1fr);gap:4px 8px;align-items:start;margin-top:4px;padding-top:4px;border-top:1px solid #eee7da}"
+        + ".row.is-miss{background:#f6ddd5;border-left:3px solid #b7442e;padding-left:6px}"
+        + ".miss{display:flex;gap:4px;align-items:center;font-weight:700;font-size:.9rem}"
+        + ".answer{position:relative;min-height:1.5em;border-radius:6px}"
+        + "body.mask .answer:not(.open){background:#e7e0d4;cursor:pointer;overflow:hidden;max-height:1.5em}"
+        + "body.mask .answer:not(.open) .answer-text{visibility:hidden}"
+        + "body.mask .answer:not(.open)::before{content:'点击显示';position:absolute;left:8px;top:1px;color:#6e6a61;font-size:.9rem}"
+        + "#none{color:#6e6a61}"
+        + "@media(max-width:720px){.row{grid-template-columns:64px minmax(0,1fr)}.answer{grid-column:2}}"
+        + "@media print{.tools,.play,#topPad,#botPad{display:none!important}body{background:#fff}"
+        + "article{break-inside:avoid}body.mask .answer:not(.open)::before{content:'（已遮住）'}"
+        + "body.mask .answer:not(.open) .answer-text{display:none}}"
+        + "</style></head><body class='mask'><div class='tools'><button type='button' id='maskBtn' aria-pressed='true'>显示答案</button>"
+        + "<button type='button' id='missBtn' aria-pressed='false'>只看不会</button>"
+        + "<button type='button' id='furiBtn' class='on' aria-pressed='true'>注音</button>"
+        + "<button type='button' id='printBtn'>打印</button><button type='button' id='copyBtn'>复制不会清单</button></div>"
+        + '<main><p id="none" hidden>还没有勾选「不会」。</p><div id="topPad"></div><div id="list"></div><div id="botPad"></div></main><script>'
+        + "window.STUDY=" + json + ";(" + studyExportBoot.toString() + ")();"
+        + "<" + "/script></body></html>";
+    }
+    function exportStudy(scope) {
+      const list = studyItems(scope);
+      if (!list.length) {
+        toast("当前没有可导出的词条");
+        return;
+      }
+      const html = buildStudyHtml(studyScopeLabel(scope, list), list);
+      const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+      const win = window.open(url, "_blank");
+      if (!win) {
+        const link = document.createElement("a");
+        link.href = url;
+        link.target = "_blank";
+        link.rel = "noopener";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      toast(scope === "page" ? "已打开本页自测" : "已打开全部自测");
+    }
+
+    function bindControls() {
+      const found = new Set(items.map((item) => item.posMain));
+      const posList = POS_ORDER.filter((pos) => found.has(pos));
+      found.forEach((pos) => { if (!posList.includes(pos)) posList.push(pos); });
+      posSelect.innerHTML = '<option value="全部">全部词性</option>' + posList.map((pos) => '<option value="' + esc(pos) + '">' + esc(pos) + "</option>").join("");
+      if (![...posSelect.options].some((option) => option.value === state.pos)) state.pos = "全部";
+
+      let groupHtml = '<option value="0">全部分组</option>';
+      for (let group = 1; group <= GROUP_MAX; group++) {
+        const from = (group - 1) * 50 + 1;
+        const to = Math.min(group * 50, items.length);
+        groupHtml += '<option value="' + group + '">第 ' + group + " 组 · " + from + "–" + to + "</option>";
+      }
+      groupSelect.innerHTML = groupHtml;
+      $("groupChips").innerHTML = LEVELS.map((level) => {
+        const label = level === "核心" ? "核心" : level;
+        return '<button type="button" data-act="level" data-level="' + level + '">' + label + "</button>";
+      }).join("");
+      search.value = state.query;
+    }
+
+    document.addEventListener("click", (event) => {
+      if (event.target === lightbox) { lightbox.hidden = true; return; }
+      const ruby = event.target.closest("ruby");
+      const actEl = event.target.closest("[data-act]");
+      if (!actEl && ruby && document.body.classList.contains("hide-furigana")) {
+        ruby.classList.toggle("peek");
+        return;
+      }
+      if (!actEl) {
+        if (state.mode === "card" && !state.flipped && event.target.closest("#flashcard") && !event.target.closest("button, a, ruby")) {
+          flipCard();
+        }
+        return;
+      }
+      const act = actEl.dataset.act;
+      const id = actEl.dataset.id ? Number(actEl.dataset.id) : 0;
+      const item = id ? byId.get(id) : null;
+      if (act === "reveal") { actEl.classList.toggle("open"); return; }
+      if (act === "play-word" && item) playOne(item.wordAudio, item.word);
+      else if (act === "play-sentence" && item) playOne(item.sentenceAudio, item.sentence || plain(item.sentenceRuby));
+      else if (act === "play-extra" && item) {
+        const extra = (item.extra || [])[Number(actEl.dataset.index)];
+        if (extra) playOne(extra.audio || "", extra.text || plain(extra.ruby));
+      }
+      else if (act === "loop-one" && item) {
+        const which = actEl.dataset.which || "sentence";
+        const index = actEl.dataset.index != null && actEl.dataset.index !== "" ? Number(actEl.dataset.index) : 0;
+        toggleSentenceLoop(item, which, index);
+      }
+      else if (act === "fav" && item) toggleFav(item.id);
+      else if (act === "review" && item) setStatus(item.id, "review");
+      else if (act === "known" && item) setStatus(item.id, "known");
+      else if (act === "zoom") { lightboxImg.src = actEl.dataset.src; lightbox.hidden = false; }
+      else if (act === "close-light") lightbox.hidden = true;
+      else if (act === "page") {
+        const total = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+        const next = actEl.dataset.page === "+1" ? state.page + 1 : actEl.dataset.page === "-1" ? state.page - 1 : Number(actEl.dataset.page);
+        state.page = Math.min(total - 1, Math.max(0, next));
+        renderList();
+        persist();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else if (act === "group") {
+        state.group = Number(actEl.dataset.group);
+        resetView();
+      } else if (act === "level") {
+        state.level = LEVELS.includes(actEl.dataset.level) ? actEl.dataset.level : "全部";
+        if (state.level !== "全部") state.group = 0;
+        resetView();
+      } else if (act === "mode") {
+        if (actEl.dataset.mode !== state.mode) {
+          state.mode = actEl.dataset.mode;
+          if (state.mode !== "list") stopPlaylist();
+          render();
+        }
+      } else if (act === "furigana") {
+        state.hideFurigana = !state.hideFurigana;
+        syncControls();
+        persist();
+      } else if (act === "mask") {
+        state.maskMeaning = !state.maskMeaning;
+        syncControls();
+        persist();
+      } else if (act === "detail") {
+        state.showDetail = !state.showDetail;
+        render();
+      } else if (act === "theme") {
+        state.theme = state.theme === "dark" ? "light" : "dark";
+        syncControls();
+        persist();
+      } else if (act === "loop") {
+        state.loopPlaylist = !state.loopPlaylist;
+        syncControls();
+        persist();
+      } else if (act === "next-group") {
+        state.autoNextGroup = !state.autoNextGroup;
+        syncControls();
+        persist();
+      } else if (act === "play-all") {
+        if (!playlist.active) startPlaylist();
+        else if (playlist.paused) resumePlaylist();
+        else pausePlaylist();
+      } else if (act === "stop-playlist") {
+        if (playlist.active) stopPlaylist();
+        stopSentenceLoop();
+      }
+      else if (act === "card-prev") stepCard(-1);
+      else if (act === "card-next") stepCard(1);
+      else if (act === "flip") flipCard();
+      else if (act === "shuffle") {
+        state.shuffle = !state.shuffle;
+        state.flipped = false;
+        if (state.shuffle) orderDirty = true;
+        render();
+      } else if (act === "autoplay") {
+        state.autoplay = !state.autoplay;
+        renderFlash();
+        persist();
+      } else if (act === "front-sentence") {
+        state.showFrontSentence = !state.showFrontSentence;
+        renderFlash();
+        persist();
+      } else if (act === "toggle-opts") {
+        const open = document.body.classList.toggle("opts-open");
+        actEl.setAttribute("aria-expanded", String(open));
+        actEl.textContent = open ? "收起" : "选项";
+        requestAnimationFrame(syncStickyHeight);
+      }
+      else if (act === "export-page") exportStudy("page");
+      else if (act === "export-all") exportStudy("all");
+      else if (act === "clear") {
+        if (!confirm("清除服务器上的掌握、收藏和界面设置？")) return;
+        resetLearningState();
+        render();
+        saveNow();
+        toast("已清除学习进度");
+      }
+    });
+
+    search.addEventListener("compositionstart", () => { composing = true; });
+    search.addEventListener("compositionend", () => { composing = false; onSearch(); });
+    search.addEventListener("input", () => { if (!composing) onSearch(); });
+    listView.addEventListener("change", (event) => {
+      const target = event.target;
+      if (!target || (target.id !== "freqFrom" && target.id !== "freqTo")) return;
+      const from = listView.querySelector("#freqFrom");
+      const to = listView.querySelector("#freqTo");
+      state.freqFrom = from && /^\d+(\.\d+)?$/.test(from.value.trim()) ? String(Math.round(Number(from.value))) : "";
+      state.freqTo = to && /^\d+(\.\d+)?$/.test(to.value.trim()) ? String(Math.round(Number(to.value))) : "";
+      state.page = 0;
+      state.cardIndex = 0;
+      state.flipped = false;
+      orderDirty = true;
+      stopPlaylist();
+      render();
+    });
+    function onSearch() {
+      state.query = search.value;
+      resetView();
+    }
+    groupSelect.addEventListener("change", () => { state.group = Number(groupSelect.value); resetView(); });
+    posSelect.addEventListener("change", () => { state.pos = posSelect.value; resetView(); });
+    statusSelect.addEventListener("change", () => { state.status = statusSelect.value; resetView(); });
+    rateSelect.addEventListener("change", () => {
+      state.rate = Number(rateSelect.value);
+      try { player.playbackRate = state.rate; } catch (err) {}
+      persist();
+    });
+    playlistModeSelect.addEventListener("change", () => {
+      state.playlistMode = playlistModeSelect.value;
+      if (playlist.active) stopPlaylist();
+      persist();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") { lightbox.hidden = true; return; }
+      const tag = document.activeElement && document.activeElement.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || event.isComposing) {
+        return;
+      }
+      if (event.key === "/") { event.preventDefault(); search.focus(); return; }
+      if (state.mode !== "card") return;
+      if (tag === "BUTTON" && (event.key === " " || event.key === "Enter")) return;
+      const item = currentItem();
+      if (event.key === " ") { event.preventDefault(); flipCard(); }
+      else if (event.key === "ArrowLeft") { event.preventDefault(); stepCard(-1); }
+      else if (event.key === "ArrowRight") { event.preventDefault(); stepCard(1); }
+      else if (!item) return;
+      else if (event.key === "1") setStatus(item.id, "review");
+      else if (event.key === "2") setStatus(item.id, "known");
+      else if (event.key === "f" || event.key === "F") toggleFav(item.id);
+      else if (event.key === "w" || event.key === "W") playOne(item.wordAudio, item.word);
+      else if (event.key === "s" || event.key === "S") playOne(item.sentenceAudio, item.sentence || plain(item.sentenceRuby));
+    });
+    if (window.speechSynthesis) {
+      speechSynthesis.onvoiceschanged = () => pickJaVoice();
+    }
+
+    window.addEventListener("resize", syncStickyHeight);
+    window.addEventListener("pagehide", () => {
+      if (!pendingSave) return;
+      clearTimeout(saveTimer);
+      pendingSave = false;
+      fetch("./progress.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: progressBody(),
+        keepalive: true
+      });
+    });
+    loadStore().finally(() => {
+      bindControls();
+      rebuildFilter();
+      render();
+      storeReady = true;
+      syncStickyHeight();
+    });
+  </script>
+</body>
+</html>
