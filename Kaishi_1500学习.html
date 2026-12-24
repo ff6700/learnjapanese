@@ -2221,9 +2221,10 @@
       const none = document.getElementById("none");
       const toastEl = document.getElementById("toast");
 
-      // Verdict map: key ("index:kind") -> 1 (ok) | -1 (miss)
+      // Verdict map: dataIndex -> 1 (ok) | -1 (miss) — 1 word card = 1 test score
       const verdict = Object.create(null);
-      const open = Object.create(null);
+      const open = Object.create(null); // key ("index:kind") -> 1
+      const expandOk = Object.create(null); // dataIndex -> 1 (manual expand of sentence/grammar after card passed)
       const typed = Object.create(null); // dataIndex -> { raw, hira, ok, target }
       const everMissedIds = Object.create(null); // item.id -> 1
 
@@ -2240,7 +2241,7 @@
         round: 1,
         roundPool: null, // null = all DATA indices, or Array of DATA indices in retest
         order: [],
-        focusKey: ""
+        focusIdx: -1
       };
 
       const heights = new Float64Array(DATA.length);
@@ -2473,25 +2474,25 @@
         return out;
       }
 
+      function primaryKindFor(index) {
+        const kinds = activeKindsFor(index);
+        return kinds.length ? kinds[0] : "";
+      }
+
       function showRow(index, kind) {
         const kinds = activeKindsFor(index);
         if (kinds.indexOf(kind) < 0) return false;
-        if (!st.missOnly) return true;
-        return verdict[keyOf(index, kind)] === -1;
+        const pKind = kinds[0];
+        if (kind !== pKind && verdict[index] === 1 && !expandOk[index] && !printMode) return false;
+        return true;
       }
 
       function itemHasMissInScope(index) {
-        const kinds = activeKindsFor(index);
-        for (let i = 0; i < kinds.length; i++) {
-          if (verdict[keyOf(index, kinds[i])] === -1) return true;
-        }
-        return false;
+        return verdict[index] === -1;
       }
 
       function itemHasAnyMiss(index) {
-        return verdict[keyOf(index, "word")] === -1
-          || verdict[keyOf(index, "sentence")] === -1
-          || verdict[keyOf(index, "grammar")] === -1;
+        return verdict[index] === -1;
       }
 
       function shuffleArray(arr) {
@@ -2510,6 +2511,8 @@
         st.order = st.shuffled ? shuffleArray(base) : base;
         heights.fill(0);
         invalidateIndices();
+        const indices = getIndices();
+        st.focusIdx = indices.length ? indices[0] : -1;
       }
 
       function invalidateIndices() { cachedIndices = null; }
@@ -2519,33 +2522,28 @@
         const out = [];
         for (let i = 0; i < st.order.length; i++) {
           const idx = st.order[i];
-          const kinds = activeKindsFor(idx);
-          if (!kinds.length) continue;
-          if (st.missOnly && !itemHasMissInScope(idx)) continue;
+          const pKind = primaryKindFor(idx);
+          if (!pKind) continue;
+          if (st.missOnly && verdict[idx] !== -1) continue;
           out.push(idx);
         }
         cachedIndices = out;
         return out;
       }
 
-      /* ---------- Stats & Dashboard ---------- */
+      /* ---------- Stats & Dashboard (1 Word = 1 Point) ---------- */
       function computeStats() {
         const pool = st.roundPool || DATA.map(function (_, i) { return i; });
         let total = 0, ok = 0, miss = 0;
-        let missItems = 0;
         for (let i = 0; i < pool.length; i++) {
           const idx = pool[i];
-          const kinds = activeKindsFor(idx);
-          let itemMissed = false;
-          for (let k = 0; k < kinds.length; k++) {
-            total += 1;
-            const v = verdict[keyOf(idx, kinds[k])] || 0;
-            if (v === 1) ok += 1;
-            else if (v === -1) { miss += 1; itemMissed = true; }
-          }
-          if (itemMissed) missItems += 1;
+          if (!primaryKindFor(idx)) continue;
+          total += 1;
+          const v = verdict[idx] || 0;
+          if (v === 1) ok += 1;
+          else if (v === -1) miss += 1;
         }
-        return { total: total, done: ok + miss, ok: ok, miss: miss, missItems: missItems };
+        return { total: total, done: ok + miss, ok: ok, miss: miss, missItems: miss };
       }
 
       function updateDashboard() {
@@ -2623,17 +2621,16 @@
 
       function judgeHtml(v) {
         return '<div class="judge">'
-          + '<button type="button" class="j-btn ok' + (v === 1 ? " on" : "") + '" data-v="1" title="会（快捷键 2）" aria-pressed="' + (v === 1) + '">✓ 会</button>'
-          + '<button type="button" class="j-btn no' + (v === -1 ? " on" : "") + '" data-v="-1" title="不会（快捷键 1）" aria-pressed="' + (v === -1) + '">✗ 不会</button>'
+          + '<button type="button" class="j-btn ok' + (v === 1 ? " on" : "") + '" data-v="1" title="读音与释义都对（快捷键 2）" aria-pressed="' + (v === 1) + '">✓ 会</button>'
+          + '<button type="button" class="j-btn no' + (v === -1 ? " on" : "") + '" data-v="-1" title="读不出假名或想错（快捷键 1）" aria-pressed="' + (v === -1) + '">✕ 不会</button>'
           + "</div>";
       }
 
-      function rowHtml(item, index, kind) {
+      function rowHtml(item, index, kind, isPrimary) {
         const key = keyOf(index, kind);
-        const v = verdict[key] || 0;
+        const v = isPrimary ? (verdict[index] || 0) : 0;
         const isOpen = !!open[key] || !st.mask;
-        const focused = st.focusKey === key ? " is-focus" : "";
-        const vCls = v === 1 ? " is-ok" : v === -1 ? " is-miss" : "";
+        const vCls = isPrimary ? (v === 1 ? " is-ok" : v === -1 ? " is-miss" : "") : " is-ref";
 
         if (st.mode === "kana" && kind === "word") {
           const kanjiWord = hasKanji(item.word);
@@ -2646,27 +2643,27 @@
           const rec = typed[index];
           const val = rec ? rec.raw : "";
           const pre = val ? romajiToHira(val, true) : "";
+          const showResult = !!rec || isOpen;
           let resHtml = "";
           if (rec) {
             const dispTarget = esc(rec.target);
             const pitchHtml = item.pitch ? '<span class="pitch">' + item.pitch + "</span>" : "";
-            if (rec.ok) {
-              resHtml = '<div class="kana-res res-ok">✓ 正确：<b>' + dispTarget + "</b> " + pitchHtml + "</div>";
-            } else {
-              resHtml = '<div class="kana-res res-no">✗ 输入：<del>' + esc(rec.hira || rec.raw) + "</del> → 正确：<b>" + dispTarget + "</b> " + pitchHtml + "</div>";
-            }
-          } else if (!st.mask) {
-            resHtml = '<div class="kana-res res-ok">参考读音：<b>' + esc(itemDisplayKana(item)) + "</b> " + (item.pitch ? '<span class="pitch">' + item.pitch + "</span>" : "") + "</div>";
+            const textBlock = rec.ok
+              ? '<div class="kana-res res-ok">✓ 正确：<b>' + dispTarget + "</b> " + pitchHtml + "</div>"
+              : '<div class="kana-res res-no">✕ 输入：<del>' + esc(rec.hira || rec.raw) + "</del> → 正确：<b>" + dispTarget + "</b> " + pitchHtml + "</div>";
+            resHtml = '<div class="ans-bar">' + textBlock + judgeHtml(v) + "</div>";
+          } else if (isOpen) {
+            resHtml = '<div class="ans-bar"><div class="kana-res res-no">读音：<b>' + esc(itemDisplayKana(item)) + "</b> " + (item.pitch ? '<span class="pitch">' + item.pitch + "</span>" : "") + "</div>" + judgeHtml(v) + "</div>";
           }
 
-          return '<div class="row mode-kana' + vCls + focused + '" data-kind="word" data-key="' + key + '">'
-            + judgeHtml(v)
+          return '<div class="row mode-kana is-primary' + vCls + '" data-kind="word" data-key="' + key + '">'
             + '<div class="prompt">' + promptInner + "</div>"
             + '<div class="kana-cell">'
             + '<form class="kana-form" autocomplete="off">'
             + '<input type="text" class="kana-in" value="' + esc(val) + '" placeholder="输入假名或罗马音，回车判分" autocomplete="off" autocapitalize="off" spellcheck="false">'
             + '<span class="kana-pre">' + (pre && pre !== val ? esc(pre) : "") + "</span>"
             + '<button type="submit" class="kana-sub">核对</button>'
+            + (!showResult ? '<button type="button" class="kana-giveup" title="想不出读音，直接看答案并记为不会">看答案</button>' : "")
             + "</form>"
             + resHtml
             + "</div></div>";
@@ -2675,6 +2672,7 @@
         let promptHtml = "";
         let answerHtml = "";
         let maskHint = "点击核对答案";
+        let maskBadge = isPrimary ? "先想假名 · Space" : "参考";
         let audioFile = "";
         let audioText = "";
 
@@ -2687,17 +2685,20 @@
           const pitchHtml = item.pitch ? '<span class="pitch">' + item.pitch + "</span>" : "";
 
           if (st.mode === "zh2ja") {
-            maskHint = "想出日文后点击核对";
+            maskHint = "想出日文与读音后点击核对";
+            maskBadge = "Space";
             promptHtml = '<div class="zh-prompt">' + meaningHtml + "</div>";
             answerHtml = '<div class="ans-jp-line"><span class="word ans-jp">' + wordHtml + "</span>" + playBtnHtml(key, audioFile, audioText, "") + "</div>"
               + '<div class="ans-meta"><span class="ans-kana">' + esc(dispKana) + "</span>" + pitchHtml + "</div>";
           } else if (st.mode === "listen") {
-            maskHint = "听音后点击核对词形与词义";
+            maskHint = "听音后点击核对词形与释义";
+            maskBadge = "Space";
             promptHtml = playBtnHtml(key, audioFile, audioText, "听单词辨义");
             answerHtml = '<div class="ans-jp-line"><span class="word ans-jp">' + wordHtml + '</span><span class="ans-kana">' + esc(dispKana) + "</span>" + pitchHtml + "</div>"
               + '<div class="ans-mean">' + meaningHtml + "</div>";
           } else {
-            maskHint = st.hideFurigana ? "点击核对读音与释义" : "点击显示释义";
+            maskHint = st.hideFurigana ? "点击核对读音与释义" : "点击核对释义";
+            maskBadge = st.hideFurigana ? "先读出假名" : "Space";
             promptHtml = '<div class="word-wrap"><span class="word">' + wordHtml + "</span>" + playBtnHtml(key, audioFile, audioText, "") + ' <span class="kana">' + esc(item.reading) + "</span></div>";
             answerHtml = (st.hideFurigana ? '<div class="ans-meta"><span class="ans-kana">' + esc(dispKana) + "</span>" + pitchHtml + "</div>" : (pitchHtml ? '<div class="ans-meta">' + pitchHtml + "</div>" : ""))
               + '<div class="ans-mean">' + meaningHtml + "</div>";
@@ -2709,47 +2710,71 @@
           const sentenceAnswer = plain(item.sm) ? item.sm : "（无译文）";
 
           if (st.mode === "zh2ja") {
-            maskHint = "想出日文例句后点击核对";
+            maskHint = isPrimary ? "想出日文例句后点击核对" : "点击展开日文例句参考";
             promptHtml = '<div class="zh-prompt">' + sentenceAnswer + "</div>";
             answerHtml = '<div class="sentence ans-jp">' + sentenceHtml + '<span class="inline-play">' + playBtnHtml(key, audioFile, audioText, "") + "</span></div>";
           } else if (st.mode === "listen") {
-            maskHint = "听音后点击核对原句与译文";
-            promptHtml = playBtnHtml(key, audioFile, audioText, "听例句辨义");
+            maskHint = isPrimary ? "听音后点击核对原句与译文" : "听例句后点击查看原文";
+            promptHtml = playBtnHtml(key, audioFile, audioText, "听例句");
             answerHtml = '<div class="sentence ans-jp">' + sentenceHtml + '</div><div class="ans-mean">' + sentenceAnswer + "</div>";
           } else {
-            maskHint = "点击核对例句译文" + (st.hideFurigana ? "与注音" : "");
+            maskHint = isPrimary ? "点击核对例句译文与注音" : "点击查看例句译文" + (st.hideFurigana ? "与注音" : "");
             promptHtml = '<div class="sentence">' + sentenceHtml + '<span class="inline-play">' + playBtnHtml(key, audioFile, audioText, "") + "</span></div>";
             answerHtml = '<div class="ans-mean">' + sentenceAnswer + "</div>";
           }
         } else {
-          maskHint = "点击显示语法解析";
+          maskHint = "点击展开语法要点参考";
           promptHtml = '<span class="kind-pill">语法要点</span>';
           answerHtml = '<div class="ans-mean">' + item.g + "</div>";
         }
 
-        return '<div class="row' + vCls + (isOpen ? " is-revealed" : "") + focused + '" data-kind="' + kind + '" data-key="' + key + '" data-file="' + esc(audioFile) + '" data-text="' + esc(audioText) + '">'
-          + judgeHtml(v)
+        const innerRight = '<div class="answer-text">' + answerHtml + "</div>"
+          + (isPrimary && isOpen ? judgeHtml(v) : "");
+
+        return '<div class="row' + (isPrimary ? " is-primary" : "") + vCls + (isOpen ? " is-revealed" : "") + '" data-kind="' + kind + '" data-key="' + key + '" data-primary="' + (isPrimary ? "1" : "0") + '" data-file="' + esc(audioFile) + '" data-text="' + esc(audioText) + '">'
           + '<div class="prompt">' + promptHtml + "</div>"
-          + '<div class="answer' + (isOpen ? " open" : "") + '" data-hint="' + esc(maskHint) + '"><div class="answer-text">' + answerHtml + "</div></div>"
+          + '<div class="answer' + (isOpen ? " open" : "") + '" data-hint="' + esc(maskHint) + '" data-badge="' + esc(maskBadge) + '">' + innerRight + "</div>"
           + "</div>";
       }
 
       function articleHtml(item, index) {
+        const pKind = primaryKindFor(index);
+        const allKinds = activeKindsFor(index);
+        const v = verdict[index] || 0;
+        const hasSecondary = allKinds.length > 1;
         let rows = "";
-        if (showRow(index, "word")) rows += rowHtml(item, index, "word");
-        if (showRow(index, "sentence")) rows += rowHtml(item, index, "sentence");
-        if (showRow(index, "grammar")) rows += rowHtml(item, index, "grammar");
+        if (showRow(index, "word")) rows += rowHtml(item, index, "word", pKind === "word");
+        if (showRow(index, "sentence")) rows += rowHtml(item, index, "sentence", pKind === "sentence");
+        if (showRow(index, "grammar")) rows += rowHtml(item, index, "grammar", pKind === "grammar");
         const marks = (item.marks || []).map(function (mark) {
           const cls = mark === "待复习" ? " mark-rev" : mark === "已掌握" ? " mark-ok" : "";
           return '<span class="mark' + cls + '">' + esc(mark) + "</span>";
         }).join("");
-        return '<article data-index="' + index + '"' + (itemHasMissInScope(index) ? ' class="has-miss"' : "") + ">"
+        const foldBtn = (v === 1 && hasSecondary)
+          ? '<button type="button" class="ref-toggle" data-act="toggle-ref">' + (expandOk[index] ? "收起例句" : "展开例句参考") + "</button>"
+          : "";
+        const artCls = [
+          v === -1 ? "has-miss" : v === 1 ? "has-ok" : "",
+          st.focusIdx === index ? "is-focus" : ""
+        ].filter(Boolean).join(" ");
+        return '<article data-index="' + index + '"' + (artCls ? ' class="' + artCls + '"' : "") + ">"
           + '<header class="item-head"><span class="idx">' + padId(item.id) + '</span><span class="pos">' + esc(item.pos) + "</span>"
-          + marks + "</header>" + rows + "</article>";
+          + marks + foldBtn + "</header>" + rows + "</article>";
+      }
+
+      function syncPadsFromCurrentDom() {
+        const indices = getIndices();
+        if (!indices.length || !list.firstElementChild) return;
+        const firstIdx = +list.firstElementChild.dataset.index;
+        const startPos = indices.indexOf(firstIdx);
+        if (startPos < 0) return;
+        const prefix = buildPrefix(indices);
+        topPad.style.height = prefix[startPos] + "px";
+        botPad.style.height = Math.max(0, prefix[indices.length] - prefix[startPos] - list.offsetHeight) + "px";
       }
 
       function rerenderSingleArticle(index) {
-        if (st.missOnly && !itemHasMissInScope(index)) {
+        if (st.missOnly && verdict[index] !== -1) {
           invalidateIndices();
           renderWindow(true);
           return;
@@ -2761,6 +2786,7 @@
         const nextEl = tmp.firstElementChild;
         el.replaceWith(nextEl);
         heights[index] = nextEl.offsetHeight;
+        syncPadsFromCurrentDom();
       }
 
       function updateNone() {
@@ -2907,28 +2933,51 @@
       }
 
       /* ---------- Judgment, Retest & Sync ---------- */
-      function setVerdict(index, kind, val) {
-        const key = keyOf(index, kind);
-        const cur = verdict[key] || 0;
+      function setFocusCard(newIdx) {
+        const prevIdx = st.focusIdx;
+        if (prevIdx === newIdx) return;
+        st.focusIdx = newIdx;
+        if (prevIdx >= 0) {
+          const prevEl = list.querySelector('article[data-index="' + prevIdx + '"]');
+          if (prevEl) prevEl.classList.remove("is-focus");
+        }
+        if (newIdx >= 0) {
+          const nextEl = list.querySelector('article[data-index="' + newIdx + '"]');
+          if (nextEl) nextEl.classList.add("is-focus");
+        }
+      }
+
+      function setVerdict(index, val) {
+        const pKind = primaryKindFor(index);
+        if (!pKind) return;
+        const pKey = keyOf(index, pKind);
+        const cur = verdict[index] || 0;
         const next = cur === val ? 0 : val;
-        if (next === 0) delete verdict[key];
-        else verdict[key] = next;
+        if (next === 0) {
+          delete verdict[index];
+          delete expandOk[index];
+        } else {
+          verdict[index] = next;
+          open[pKey] = 1;
+          if (next === 1) delete expandOk[index];
+        }
         if (next === -1) everMissedIds[DATA[index].id] = 1;
-        if (next !== 0) open[key] = 1;
-        st.focusKey = key;
+        setFocusCard(index);
         rerenderSingleArticle(index);
         updateDashboard();
       }
 
       function revealRow(index, kind, triggerAudio) {
         const key = keyOf(index, kind);
+        const isPrimary = kind === primaryKindFor(index);
         const wasOpen = !!open[key];
         if (wasOpen) {
-          delete open[key];
+          // Primary row stays open once revealed so ✓ / ✕ remain accessible; secondary reference rows can toggle
+          if (!isPrimary && st.mask) delete open[key];
         } else {
           open[key] = 1;
         }
-        st.focusKey = key;
+        setFocusCard(index);
         rerenderSingleArticle(index);
         if (!wasOpen && triggerAudio && st.autoAudio && kind !== "grammar") {
           const item = DATA[index];
@@ -2943,15 +2992,16 @@
         const missed = [];
         for (let i = 0; i < pool.length; i++) {
           const idx = pool[i];
-          if (itemHasMissInScope(idx)) missed.push(idx);
+          if (verdict[idx] === -1) missed.push(idx);
         }
         if (!missed.length) {
-          showToast("当前没有「不会」的题目，无需重测！");
+          showToast("当前没有「不会」的词条，无需重测！");
           return;
         }
         missed.forEach(function (idx) {
+          delete verdict[idx];
+          delete expandOk[idx];
           ["word", "sentence", "grammar"].forEach(function (k) {
-            delete verdict[keyOf(idx, k)];
             delete open[keyOf(idx, k)];
           });
           delete typed[idx];
@@ -2982,18 +3032,11 @@
         const knownSet = Object.create(null);
         for (let i = 0; i < DATA.length; i++) {
           const item = DATA[i];
-          const hasMiss = itemHasAnyMiss(i) || !!everMissedIds[item.id];
-          if (hasMiss) {
+          if (verdict[i] === -1 || !!everMissedIds[item.id]) {
             reviewSet[item.id] = 1;
-            continue;
+          } else if (verdict[i] === 1) {
+            knownSet[item.id] = 1;
           }
-          const kinds = activeKindsFor(i);
-          if (!kinds.length) continue;
-          let allOk = true;
-          for (let k = 0; k < kinds.length; k++) {
-            if (verdict[keyOf(i, kinds[k])] !== 1) { allOk = false; break; }
-          }
-          if (allOk) knownSet[item.id] = 1;
         }
         return {
           reviewIds: Object.keys(reviewSet).map(Number),
@@ -3109,35 +3152,23 @@
       }
 
       function missText() {
-        const lines = [SCOPE + "（自测错题清单）", ""];
+        const lines = [SCOPE + "（自测不会词单）", ""];
         let totalAny = 0;
-        [["word", "【单词不会】"], ["sentence", "【例句不会】"], ["grammar", "【语法不会】"]].forEach(function (pair) {
-          const kind = pair[0];
-          lines.push(pair[1]);
-          let any = false;
-          for (let i = 0; i < DATA.length; i++) {
-            if (verdict[keyOf(i, kind)] !== -1) continue;
-            const item = DATA[i];
-            if (kind === "grammar" && !item.g) continue;
-            any = true;
-            totalAny += 1;
-            const label = padId(item.id);
-            const dispKana = itemDisplayKana(item);
-            const head = dispKana && dispKana !== item.word ? (item.word + "（" + dispKana + "）") : item.word;
-            if (kind === "sentence") {
-              const prompt = item.sentence || plain(item.sr);
-              const answer = plain(item.sm);
-              lines.push(label + " " + head + " — " + prompt + (answer ? " — " + answer : ""));
-            } else if (kind === "grammar") {
-              lines.push(label + " " + head + " — " + plain(item.g));
-            } else {
-              const answer = plain(item.meaning);
-              lines.push(label + " " + head + (answer ? " — " + answer : ""));
-            }
-          }
-          if (!any) lines.push("（无）");
-          lines.push("");
-        });
+        for (let i = 0; i < DATA.length; i++) {
+          if (verdict[i] !== -1) continue;
+          const item = DATA[i];
+          totalAny += 1;
+          const label = padId(item.id);
+          const dispKana = itemDisplayKana(item);
+          const head = dispKana && dispKana !== item.word ? (item.word + "（" + dispKana + "）") : item.word;
+          const answer = plain(item.meaning);
+          const sent = item.sentence || plain(item.sr);
+          const sentMean = plain(item.sm);
+          let line = label + " " + head + (answer ? " — " + answer : "");
+          if (sent) line += "\n  例：" + sent + (sentMean ? "（" + sentMean + "）" : "");
+          lines.push(line);
+        }
+        if (!totalAny) lines.push("（无）");
         return { count: totalAny, text: lines.join("\n").trim() + "\n" };
       }
 
@@ -3184,46 +3215,30 @@
         document.getElementById("themeBtn").textContent = st.theme === "dark" ? "☀" : "☾";
       }
 
-      function allVisibleRowKeys() {
+      function moveFocusCard(delta) {
         const indices = getIndices();
-        const keys = [];
-        for (let i = 0; i < indices.length; i++) {
-          const idx = indices[i];
-          const kinds = activeKindsFor(idx);
-          for (let k = 0; k < kinds.length; k++) {
-            if (showRow(idx, kinds[k])) keys.push({ idx: idx, kind: kinds[k], key: keyOf(idx, kinds[k]) });
-          }
-        }
-        return keys;
-      }
+        if (!indices.length) return;
+        let pos = indices.indexOf(st.focusIdx);
+        if (pos < 0) pos = delta > 0 ? 0 : indices.length - 1;
+        else pos = Math.max(0, Math.min(indices.length - 1, pos + delta));
+        const targetIdx = indices[pos];
+        setFocusCard(targetIdx);
 
-      function moveFocus(delta) {
-        const rows = allVisibleRowKeys();
-        if (!rows.length) return;
-        let pos = rows.findIndex(function (r) { return r.key === st.focusKey; });
-        if (pos < 0) pos = delta > 0 ? 0 : rows.length - 1;
-        else pos = Math.max(0, Math.min(rows.length - 1, pos + delta));
-        const target = rows[pos];
-        st.focusKey = target.key;
-
-        // Scroll target index into viewport if outside rendered window
-        const indices = getIndices();
-        const orderPos = indices.indexOf(target.idx);
-        if (orderPos >= 0) {
-          const prefix = buildPrefix(indices);
-          const targetTop = prefix[orderPos];
-          const winTop = window.scrollY;
-          const winH = window.innerHeight;
-          if (targetTop < winTop + 90 || targetTop > winTop + winH - 140) {
-            window.scrollTo({ top: Math.max(0, targetTop - 120), behavior: "auto" });
-          }
+        const prefix = buildPrefix(indices);
+        const targetTop = prefix[pos];
+        const winTop = window.scrollY;
+        const winH = window.innerHeight;
+        if (targetTop < winTop + 100 || targetTop > winTop + winH - 170) {
+          window.scrollTo({ top: Math.max(0, targetTop - 135), behavior: "auto" });
         }
         renderWindow(true);
-        const rowEl = list.querySelector('.row[data-key="' + target.key + '"]');
-        if (rowEl) {
-          rowEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
-          const inp = rowEl.querySelector(".kana-in");
-          if (inp) inp.focus();
+        const artEl = list.querySelector('article[data-index="' + targetIdx + '"]');
+        if (artEl) {
+          artEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          if (st.mode === "kana") {
+            const inp = artEl.querySelector(".kana-in");
+            if (inp) inp.focus();
+          }
         }
       }
 
@@ -3231,6 +3246,32 @@
       document.addEventListener("click", function (event) {
         const modal = document.getElementById("syncModal");
         if (event.target === modal) { modal.hidden = true; return; }
+
+        const clickedArt = event.target.closest("article[data-index]");
+        if (clickedArt) setFocusCard(+clickedArt.dataset.index);
+
+        const refToggle = event.target.closest('[data-act="toggle-ref"]');
+        if (refToggle && clickedArt) {
+          const idx = +clickedArt.dataset.index;
+          if (expandOk[idx]) delete expandOk[idx];
+          else expandOk[idx] = 1;
+          rerenderSingleArticle(idx);
+          return;
+        }
+
+        const giveupBtn = event.target.closest(".kana-giveup");
+        if (giveupBtn && clickedArt) {
+          const idx = +clickedArt.dataset.index;
+          const item = DATA[idx];
+          const key = keyOf(idx, "word");
+          verdict[idx] = -1;
+          everMissedIds[item.id] = 1;
+          open[key] = 1;
+          rerenderSingleArticle(idx);
+          updateDashboard();
+          if (st.autoAudio) playRaw(key, item.wa, item.word);
+          return;
+        }
 
         const ruby = event.target.closest("ruby");
         if (ruby && st.hideFurigana && !event.target.closest(".answer, button")) {
@@ -3247,21 +3288,18 @@
         }
 
         const jBtn = event.target.closest(".j-btn");
-        if (jBtn) {
-          const row = jBtn.closest(".row");
-          const article = jBtn.closest("article");
-          if (!row || !article) return;
-          setVerdict(+article.dataset.index, row.dataset.kind, Number(jBtn.dataset.v));
+        if (jBtn && clickedArt) {
+          setVerdict(+clickedArt.dataset.index, Number(jBtn.dataset.v));
           return;
         }
 
         const answer = event.target.closest(".answer");
-        if (answer && st.mask) {
+        if (answer && st.mask && clickedArt) {
           const row = answer.closest(".row");
-          const article = answer.closest("article");
-          if (!row || !article) return;
-          if (open[row.dataset.key]) return; // keep open once clicked; toggle via mask button or re-click if desired
-          revealRow(+article.dataset.index, row.dataset.kind, true);
+          if (!row) return;
+          const isPrimary = row.getAttribute("data-primary") === "1";
+          if (isPrimary && open[row.dataset.key]) return;
+          revealRow(+clickedArt.dataset.index, row.dataset.kind, true);
         }
       });
 
@@ -3293,16 +3331,16 @@
         const res = checkKanaInput(item, raw);
         typed[idx] = { raw: raw, hira: res.hira, ok: res.ok, target: res.target };
         const key = keyOf(idx, "word");
-        verdict[key] = res.ok ? 1 : -1;
+        verdict[idx] = res.ok ? 1 : -1;
         if (!res.ok) everMissedIds[item.id] = 1;
         open[key] = 1;
-        st.focusKey = key;
+        setFocusCard(idx);
         rerenderSingleArticle(idx);
         updateDashboard();
         if (st.autoAudio) playRaw(key, item.wa, item.word);
 
         if (res.ok) {
-          moveFocus(1);
+          moveFocusCard(1);
         } else {
           const newInp = list.querySelector('article[data-index="' + idx + '"] .kana-in');
           if (newInp) { newInp.focus(); newInp.select(); }
@@ -3317,6 +3355,8 @@
         syncToolbarUi();
         heights.fill(0);
         invalidateIndices();
+        const indices = getIndices();
+        st.focusIdx = indices.length ? indices[0] : -1;
         window.scrollTo({ top: 0, behavior: "auto" });
         renderWindow(true);
       });
@@ -3363,6 +3403,8 @@
         syncToolbarUi();
         heights.fill(0);
         invalidateIndices();
+        const indices = getIndices();
+        st.focusIdx = indices.length ? indices[0] : -1;
         window.scrollTo({ top: 0, behavior: "auto" });
         renderWindow(true);
       });
@@ -3377,6 +3419,8 @@
         syncToolbarUi();
         heights.fill(0);
         invalidateIndices();
+        const indices = getIndices();
+        if (indices.indexOf(st.focusIdx) < 0) st.focusIdx = indices.length ? indices[0] : -1;
         renderWindow(true);
       }
       document.getElementById("typeWord").addEventListener("click", function () { toggleType("word"); });
@@ -3424,50 +3468,71 @@
       document.addEventListener("keydown", function (event) {
         if (event.key === "Escape") {
           document.getElementById("syncModal").hidden = true;
+          if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
           return;
         }
         const tag = document.activeElement && document.activeElement.tagName;
         if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || event.isComposing) return;
         if (event.key === "ArrowDown" || event.key === "j" || event.key === "J") {
           event.preventDefault();
-          moveFocus(1);
+          moveFocusCard(1);
           return;
         }
         if (event.key === "ArrowUp" || event.key === "k" || event.key === "K") {
           event.preventDefault();
-          moveFocus(-1);
+          moveFocusCard(-1);
           return;
         }
-        if (!st.focusKey) {
-          const rows = allVisibleRowKeys();
-          if (rows.length) st.focusKey = rows[0].key;
-        }
-        if (!st.focusKey) return;
-        const parts = st.focusKey.split(":");
-        const idx = Number(parts[0]);
-        const kind = parts[1];
+        const indices = getIndices();
+        if (!indices.length) return;
+        if (indices.indexOf(st.focusIdx) < 0) st.focusIdx = indices[0];
+        const idx = st.focusIdx;
+        const pKind = primaryKindFor(idx);
+        if (!pKind) return;
+        const pKey = keyOf(idx, pKind);
+        const item = DATA[idx];
+
         if (event.key === " ") {
+          if (tag === "BUTTON") return;
           event.preventDefault();
-          if (!open[st.focusKey]) revealRow(idx, kind, true);
-          else {
-            const item = DATA[idx];
-            playRaw(st.focusKey, kind === "word" ? item.wa : item.sa, kind === "word" ? item.word : (item.sentence || plain(item.sr)));
+          if (st.mask && !open[pKey]) {
+            revealRow(idx, pKind, true);
+          } else if (pKind !== "grammar") {
+            playRaw(pKey, pKind === "word" ? item.wa : item.sa, pKind === "word" ? item.word : (item.sentence || plain(item.sr)));
           }
         } else if (event.key === "1") {
           event.preventDefault();
-          verdict[st.focusKey] = -1;
-          everMissedIds[DATA[idx].id] = 1;
-          open[st.focusKey] = 1;
+          const wasOpen = !!open[pKey] || !st.mask;
+          verdict[idx] = -1;
+          everMissedIds[item.id] = 1;
+          open[pKey] = 1;
           rerenderSingleArticle(idx);
           updateDashboard();
-          moveFocus(1);
+          if (!wasOpen && st.autoAudio && pKind !== "grammar") {
+            playRaw(pKey, pKind === "word" ? item.wa : item.sa, pKind === "word" ? item.word : (item.sentence || plain(item.sr)));
+          }
+          moveFocusCard(1);
         } else if (event.key === "2") {
           event.preventDefault();
-          verdict[st.focusKey] = 1;
-          open[st.focusKey] = 1;
+          if (st.mask && !open[pKey]) {
+            revealRow(idx, pKind, true);
+            showToast("请先核对假名读音，确认无误再按 2 标记「会」");
+            return;
+          }
+          verdict[idx] = 1;
+          delete expandOk[idx];
+          open[pKey] = 1;
           rerenderSingleArticle(idx);
           updateDashboard();
-          moveFocus(1);
+          moveFocusCard(1);
+        } else if (event.key === "e" || event.key === "E" || event.key === "s" || event.key === "S") {
+          if (!st.types.sentence) return;
+          event.preventDefault();
+          if (verdict[idx] === 1 && !expandOk[idx]) expandOk[idx] = 1;
+          const sKey = keyOf(idx, "sentence");
+          open[sKey] = 1;
+          rerenderSingleArticle(idx);
+          playRaw(sKey, item.sa, item.sentence || plain(item.sr));
         }
       });
 
@@ -3542,13 +3607,21 @@
         + "body.dark .round-badge{color:#121110}"
         + ".score-line{display:flex;gap:10px;align-items:center;white-space:nowrap;font-variant-numeric:tabular-nums}"
         + ".score-line b{color:var(--ink)}.score-line .miss-num{color:var(--accent)}"
+        + ".key-hint{display:flex;align-items:center;gap:5px;font-size:.76rem;color:var(--muted)}"
+        + "kbd{padding:1px 5px;border:1px solid var(--line-hi);border-bottom-width:2px;border-radius:5px;background:var(--surface);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.72rem;color:var(--ink2)}"
         + ".prog-bar{height:3px;width:100%;background:var(--line);display:flex;overflow:hidden}"
         + "#barOk{height:100%;background:var(--ok);transition:width .2s}#barMiss{height:100%;background:var(--accent);transition:width .2s}"
         + "main{max-width:1040px;margin:0 auto;padding:12px 14px 56px}"
         + "#list{display:flex;flex-direction:column;gap:10px}#topPad,#botPad{width:100%;pointer-events:none}"
-        + "article{padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}"
-        + "article.has-miss{border-color:rgba(194,65,45,.32)}"
+        + "article{padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);transition:border-color .14s,box-shadow .14s}"
+        + "article.is-focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}"
+        + "article.has-miss{border-color:rgba(194,65,45,.38);box-shadow:inset 4px 0 0 var(--accent)}"
+        + "article.has-ok{box-shadow:inset 4px 0 0 var(--ok)}"
+        + "article.is-focus.has-miss{box-shadow:inset 4px 0 0 var(--accent),0 0 0 2px var(--accent-soft)}"
+        + "article.is-focus.has-ok{box-shadow:inset 4px 0 0 var(--ok),0 0 0 2px var(--accent-soft)}"
         + ".item-head{display:flex;flex-wrap:wrap;gap:6px;align-items:center}"
+        + ".ref-toggle{margin-left:auto;border:0;background:transparent;color:var(--muted);font-size:.76rem;padding:1px 6px;border-radius:6px}"
+        + ".ref-toggle:hover{color:var(--ink);background:var(--bg-sub)}"
         + ".idx,.pos,.mark,.kind-pill{border-radius:999px;padding:1px 8px;font-size:.74rem;font-weight:700}"
         + ".pos{background:var(--accent-soft);color:var(--accent)}"
         + ".idx,.mark{background:var(--bg-sub);color:var(--muted);font-weight:600}"
@@ -3556,9 +3629,9 @@
         + ".mark.mark-ok{background:var(--ok-soft);color:var(--ok)}"
         + ".kind-pill{background:var(--bg-sub);color:var(--ink2)}"
         + ".word,.sentence,.ans-kana,.pitch{font-family:'Hiragino Sans','Yu Gothic UI','Yu Gothic','Noto Sans JP','Meiryo','Microsoft YaHei',sans-serif}"
-        + ".word-wrap{display:flex;flex-wrap:wrap;align-items:center;gap:6px}"
-        + ".word{font-size:1.22rem;font-weight:700;line-height:1.45}.kana{color:var(--muted);font-size:.88rem}"
-        + ".sentence{font-size:.98rem;line-height:1.9}.inline-play{display:inline-flex;vertical-align:middle;margin-left:6px}"
+        + ".word-wrap{display:flex;flex-wrap:wrap;align-items:center;gap:7px}"
+        + ".word{font-size:1.25rem;font-weight:700;line-height:1.42}.kana{color:var(--muted);font-size:.88rem}"
+        + ".sentence{font-size:.96rem;line-height:1.88}.inline-play{display:inline-flex;vertical-align:middle;margin-left:6px}"
         + ".zh-prompt{font-size:.95rem;font-weight:600;color:var(--ink)}"
         + ".sub-hint{font-size:.82rem;color:var(--muted);margin-top:2px}"
         + "rt{font-size:.45em;font-weight:600;color:var(--muted);user-select:none}"
@@ -3570,29 +3643,37 @@
         + ".listen-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;border:1px solid rgba(194,65,45,.28);background:var(--accent-soft);color:var(--accent);font-size:.84rem;font-weight:700}"
         + ".listen-pill svg{width:12px;height:12px}.listen-pill.playing,.listen-pill:hover{background:var(--accent);color:#fff;border-color:var(--accent)}"
         + "body.dark .play-icon-btn:hover,body.dark .play-icon-btn.playing,body.dark .listen-pill.playing,body.dark .listen-pill:hover{color:#121110}"
-        + ".row{display:grid;grid-template-columns:112px minmax(0,1.08fr) minmax(0,1fr);gap:6px 12px;align-items:start;margin-top:7px;padding:6px 8px;border-top:1px solid var(--line);border-radius:9px}"
-        + ".row.is-focus{outline:2px solid rgba(194,65,45,.35);outline-offset:1px}"
-        + ".row.is-miss{background:var(--accent-soft);border-left:3px solid var(--accent)}"
-        + ".row.is-ok{background:var(--ok-soft);border-left:3px solid var(--ok)}"
-        + ".judge{display:inline-flex;gap:4px;align-items:center}"
-        + ".j-btn{border:1px solid var(--line);border-radius:7px;background:var(--surface);padding:3px 7px;font-size:.77rem;font-weight:700;color:var(--muted)}"
-        + ".j-btn.ok:hover{border-color:var(--ok);color:var(--ok)}.j-btn.ok.on{background:var(--ok);border-color:var(--ok);color:#fff}"
-        + ".j-btn.no:hover{border-color:var(--accent);color:var(--accent)}.j-btn.no.on{background:var(--accent);border-color:var(--accent);color:#fff}"
-        + "body.dark .j-btn.ok.on,body.dark .j-btn.no.on{color:#121110}"
-        + ".answer{position:relative;min-height:2em;border-radius:8px;padding:3px 8px}"
-        + "body.mask .answer:not(.open){background:var(--mask);cursor:pointer;overflow:hidden;max-height:2.1em}"
+        + ".row{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.25fr);gap:6px 14px;align-items:center;margin-top:6px;padding:6px 8px;border-top:1px solid var(--line);border-radius:9px}"
+        + ".row.is-ref{opacity:.9;padding-top:5px;padding-bottom:4px}"
+        + ".row.is-miss{background:var(--accent-soft)}"
+        + ".row.is-ok{background:var(--ok-soft)}"
+        + ".judge{display:inline-flex;gap:5px;align-items:center;flex:none;margin-left:auto}"
+        + ".j-btn{border:1px solid var(--line-hi);border-radius:8px;background:var(--surface);padding:4px 10px;font-size:.8rem;font-weight:700;color:var(--ink2);transition:transform .08s,background-color .12s}"
+        + ".j-btn:active{transform:scale(.97)}"
+        + ".j-btn.ok{border-color:rgba(31,122,83,.32);color:var(--ok)}.j-btn.ok:hover,.j-btn.ok.on{background:var(--ok);border-color:var(--ok);color:#fff}"
+        + ".j-btn.no{border-color:rgba(194,65,45,.32);color:var(--accent)}.j-btn.no:hover,.j-btn.no.on{background:var(--accent);border-color:var(--accent);color:#fff}"
+        + "body.dark .j-btn.ok:hover,body.dark .j-btn.ok.on,body.dark .j-btn.no:hover,body.dark .j-btn.no.on{color:#121110}"
+        + ".answer{position:relative;min-height:2.2em;border-radius:8px;padding:4px 10px;display:flex;align-items:center;justify-content:space-between;gap:10px}"
+        + ".answer-text{min-width:0;flex:1}"
+        + "body.mask .answer:not(.open){background:var(--mask);cursor:pointer;overflow:hidden;max-height:2.25em;border:1px dashed transparent;transition:border-color .12s}"
+        + "body.mask .answer:not(.open):hover{border-color:var(--line-hi)}"
         + "body.mask .answer:not(.open) .answer-text{visibility:hidden}"
-        + "body.mask .answer:not(.open)::before{content:attr(data-hint);position:absolute;left:10px;top:4px;color:var(--muted);font-size:.82rem;font-weight:600}"
+        + "body.mask .answer:not(.open)::before{content:attr(data-hint);position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.82rem;font-weight:600}"
+        + "body.mask .answer:not(.open)::after{content:attr(data-badge);position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:.72rem;font-weight:700;color:var(--muted);opacity:.78;padding:1px 6px;border-radius:5px;background:rgba(255,255,255,.45)}"
+        + "body.dark.mask .answer:not(.open)::after{background:rgba(0,0,0,.28)}"
+        + "body.mask .row.is-ref .answer:not(.open){min-height:1.85em;max-height:1.95em;opacity:.78}"
+        + ".ans-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}"
         + ".ans-jp-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px}"
-        + ".ans-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-bottom:2px}"
-        + ".ans-kana{font-size:.92rem;font-weight:700;color:var(--accent)}.pitch{font-size:.92rem;line-height:1.7;color:var(--ink2)}"
+        + ".ans-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-bottom:1px}"
+        + ".ans-kana{font-size:.96rem;font-weight:800;color:var(--accent)}.pitch{font-size:.92rem;line-height:1.7;color:var(--ink2)}"
         + ".ans-mean{font-size:.92rem;color:var(--ink2)}"
         + ".kana-cell{display:flex;flex-direction:column;gap:5px}"
         + ".kana-form{display:flex;gap:6px;align-items:center}"
         + ".kana-in{flex:1;min-width:0;border:1px solid var(--line-hi);border-radius:8px;background:var(--bg);padding:5px 10px;font-size:.9rem}"
         + ".kana-in:focus{outline:none;border-color:var(--accent);background:var(--surface)}"
         + ".kana-pre{font-size:.84rem;color:var(--accent);font-weight:700;white-space:nowrap}"
-        + ".kana-sub{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:5px 10px;font-size:.8rem;font-weight:700}"
+        + ".kana-sub,.kana-giveup{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:5px 10px;font-size:.8rem;font-weight:700;white-space:nowrap}"
+        + ".kana-giveup{color:var(--muted);font-weight:600}"
         + ".kana-res{font-size:.86rem;padding:2px 4px;border-radius:6px}.res-ok{color:var(--ok)}.res-no{color:var(--accent)}.res-no del{opacity:.75;margin-right:4px}"
         + "#none{color:var(--muted);text-align:center;padding:32px 16px}"
         + ".modal-bg{position:fixed;inset:0;z-index:40;background:rgba(15,13,11,.55);backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px}"
@@ -3608,15 +3689,13 @@
         + "#modeSelect{flex:1 1 130px;min-width:0}"
         + ".more-toggle{display:inline-flex;align-items:center}"
         + ".more-tools{display:none}body.opts-open .more-tools{display:flex;flex-wrap:wrap;gap:5px;width:100%;padding-top:4px;border-top:1px dashed var(--line)}"
+        + ".key-hint{display:none}"
         + ".scope-line{max-width:44vw}"
         + "main{padding:8px 10px 44px}article{padding:9px 11px}"
-        + ".row{grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;padding:6px 4px}"
-        + ".prompt{grid-column:1;grid-row:1;min-width:0}"
-        + ".judge{grid-column:2;grid-row:1;align-self:start}"
-        + ".answer,.kana-cell{grid-column:1 / -1;grid-row:2}"
-        + "body.mask .answer:not(.open){min-height:2.25em}"
+        + ".row{grid-template-columns:minmax(0,1fr);gap:6px;padding:6px 4px}"
+        + "body.mask .answer:not(.open){min-height:2.3em}"
         + "}"
-        + "@media print{.top-wrap,.play,.judge,.kana-form,#topPad,#botPad,#syncModal,#toast{display:none!important}body{background:#fff;color:#000}article{break-inside:avoid;border-color:#ddd}.row{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}body.mask .answer:not(.open){background:transparent;border-bottom:1px dashed #999;border-radius:0}body.mask .answer:not(.open)::before{content:''}body.mask .answer:not(.open) .answer-text{display:none}}"
+        + "@media print{.top-wrap,.play,.judge,.ref-toggle,.kana-form,#topPad,#botPad,#syncModal,#toast{display:none!important}body{background:#fff;color:#000}article{break-inside:avoid;border-color:#ddd;box-shadow:none!important}.row{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}body.mask .answer:not(.open){background:transparent;border-bottom:1px dashed #999;border-radius:0}body.mask .answer:not(.open)::before,body.mask .answer:not(.open)::after{content:''}body.mask .answer:not(.open) .answer-text{display:none}}"
         + "</style></head><body class='mask hide-furigana'>"
         + '<header class="top-wrap"><div class="tools-inner">'
         + '<select id="modeSelect" aria-label="检测模式">'
@@ -3646,6 +3725,7 @@
         + "</div></div>"
         + '<div class="dash-inner">'
         + '<div class="scope-line"><span id="roundBadge" class="round-badge" hidden></span><span>' + esc(label) + "</span></div>"
+        + '<div class="key-hint"><kbd>J</kbd><kbd>K</kbd> 移词 · <kbd>Space</kbd> 揭晓朗读 · <kbd>1</kbd> 不会 <kbd>2</kbd> 会 · <kbd>E</kbd> 听例句</div>'
         + '<div class="score-line"><span>已测 <b id="doneNum">0</b>/<span id="totalNum">0</span></span><span>掌握 <b id="accNum">—</b></span><span>不会 <b id="missNum" class="miss-num">0</b></span></div>'
         + "</div>"
         + '<div class="prog-bar"><i id="barOk"></i><i id="barMiss"></i></div>'
