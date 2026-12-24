@@ -1,0 +1,32 @@
+{
+  "name": "日本語 · 2027 赴日学习台",
+  "short_name": "赴日学习台",
+  "description": "Kaishi 1.5k 核心与分级词库列表、闪卡与真人原声学习台",
+  "start_url": "./Kaishi_1500学习.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f6f5f0",
+  "theme_color": "#c2412d",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

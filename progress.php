@@ -140,6 +140,122 @@ function sanitizePrefs(array $prefs): array
     return $out;
 }
 
+function sanitizePlan(array $plan): array
+{
+    $out = [];
+    if (array_key_exists('initialized', $plan) && is_bool($plan['initialized'])) {
+        $out['initialized'] = $plan['initialized'];
+    }
+    if (array_key_exists('week1Collapsed', $plan) && is_bool($plan['week1Collapsed'])) {
+        $out['week1Collapsed'] = $plan['week1Collapsed'];
+    }
+    if (isset($plan['startDate']) && is_string($plan['startDate']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $plan['startDate'])) {
+        $out['startDate'] = $plan['startDate'];
+    }
+    if (isset($plan['grammarLesson']) && is_numeric($plan['grammarLesson'])) {
+        $lesson = (int)$plan['grammarLesson'];
+        if ($lesson >= 25 && $lesson <= 50) {
+            $out['grammarLesson'] = $lesson;
+        }
+    }
+    foreach (['tadokuL1', 'tadokuL2'] as $counter) {
+        if (isset($plan[$counter]) && is_numeric($plan[$counter])) {
+            $val = (int)$plan[$counter];
+            if ($val >= 0 && $val <= 5000) {
+                $out[$counter] = $val;
+            }
+        }
+    }
+    if (isset($plan['dailyLogs']) && is_array($plan['dailyLogs'])) {
+        $allowedModules = ['anki', 'grammar', 'tadoku', 'listening', 'immersion', 'rest_anki'];
+        $logs = [];
+        $count = 0;
+        foreach ($plan['dailyLogs'] as $dateKey => $entry) {
+            if ($count >= 800) {
+                break;
+            }
+            if (!is_string($dateKey) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateKey) || !is_array($entry)) {
+                continue;
+            }
+            $done = [];
+            if (isset($entry['done']) && is_array($entry['done'])) {
+                foreach ($entry['done'] as $mod) {
+                    if (is_string($mod) && in_array($mod, $allowedModules, true) && !in_array($mod, $done, true)) {
+                        $done[] = $mod;
+                    }
+                }
+            }
+            $note = '';
+            if (isset($entry['note']) && is_string($entry['note'])) {
+                $note = clipText(trim($entry['note']), 400);
+            }
+            if ($done !== [] || $note !== '') {
+                $logs[$dateKey] = [
+                    'done' => $done,
+                    'note' => $note,
+                ];
+                $count++;
+            }
+        }
+        $out['dailyLogs'] = asObject($logs);
+    }
+    if (isset($plan['weekTasks']) && is_array($plan['weekTasks'])) {
+        $tasks = [];
+        $count = 0;
+        foreach ($plan['weekTasks'] as $key => $val) {
+            if ($count >= 100) {
+                break;
+            }
+            if (is_string($key) && preg_match('/^[a-zA-Z0-9_-]{1,40}$/', $key) && is_bool($val)) {
+                $tasks[$key] = $val;
+                $count++;
+            }
+        }
+        $out['weekTasks'] = asObject($tasks);
+    }
+    if (isset($plan['milestones']) && is_array($plan['milestones'])) {
+        $ms = [];
+        $count = 0;
+        foreach ($plan['milestones'] as $key => $val) {
+            if ($count >= 40) {
+                break;
+            }
+            if (is_string($key) && preg_match('/^[a-zA-Z0-9_-]{1,40}$/', $key) && is_bool($val)) {
+                $ms[$key] = $val;
+                $count++;
+            }
+        }
+        $out['milestones'] = asObject($ms);
+    }
+    if (isset($plan['customTasks']) && is_array($plan['customTasks'])) {
+        $custom = [];
+        foreach ($plan['customTasks'] as $item) {
+            if (count($custom) >= 50) {
+                break;
+            }
+            if (!is_array($item)) {
+                continue;
+            }
+            $id = isset($item['id']) && is_string($item['id']) && preg_match('/^[a-zA-Z0-9_-]{1,40}$/', $item['id'])
+                ? $item['id']
+                : '';
+            $text = isset($item['text']) && is_string($item['text'])
+                ? clipText(trim($item['text']), 160)
+                : '';
+            $done = isset($item['done']) && is_bool($item['done']) ? $item['done'] : false;
+            if ($id !== '' && $text !== '') {
+                $custom[] = [
+                    'id' => $id,
+                    'text' => $text,
+                    'done' => $done,
+                ];
+            }
+        }
+        $out['customTasks'] = $custom;
+    }
+    return $out;
+}
+
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 if ($method === 'GET') {
@@ -151,9 +267,13 @@ if ($method === 'GET') {
             'status' => new stdClass(),
             'fav' => new stdClass(),
             'prefs' => new stdClass(),
+            'plan' => new stdClass(),
         ]);
     }
     unset($data['missing']);
+    if (!isset($data['plan']) || !is_array($data['plan'])) {
+        $data['plan'] = new stdClass();
+    }
     respond($data);
 }
 
@@ -206,12 +326,22 @@ $prefs = [];
 if (isset($data['prefs']) && is_array($data['prefs'])) {
     $prefs = sanitizePrefs($data['prefs']);
 }
+$plan = [];
+if (isset($data['plan']) && is_array($data['plan'])) {
+    $plan = sanitizePlan($data['plan']);
+} else {
+    $existing = readProgress($path);
+    if (is_array($existing) && isset($existing['plan']) && is_array($existing['plan'])) {
+        $plan = sanitizePlan($existing['plan']);
+    }
+}
 
 $out = [
     'version' => 1,
     'status' => asObject($status),
     'fav' => asObject($fav),
     'prefs' => asObject($prefs),
+    'plan' => asObject($plan),
 ];
 $json = json_encode($out, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
 if ($json === false) {
